@@ -6,13 +6,36 @@ App Android (Kotlin) que escucha las notificaciones de transferencias recibidas 
 
 Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)**.
 
-Descarga directa (v1.0.2, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.2/PichinchaTransferencias-v1.0.2.apk
+Descarga directa (v1.0.3, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.3/PichinchaTransferencias-v1.0.3.apk
 
-> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.2** o superior.
+> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.3** o superior.
 
 ### Permisos
 
 La app pide **únicamente el acceso a notificaciones** (permiso especial que se activa en Ajustes; la app abre ese ajuste y muestra el estado). No solicita ubicación, contactos, cámara, almacenamiento ni ningún otro permiso de riesgo. El manifiesto solo declara `INTERNET` (permiso normal que Android no pregunta al usuario), necesario para enviar los mensajes a Telegram.
+
+### No me deja activar el interruptor de notificaciones ("Ajuste restringido")
+
+En **Android 13 o superior**, las apps instaladas fuera de Play Store tienen bloqueado el acceso a notificaciones: al intentar activar el interruptor aparece **"Ajuste restringido"** o el interruptor está gris. Se desbloquea así:
+
+1. Abre **Ajustes → Apps → Pichincha Transferencias** (o mantén pulsado el icono de la app → **Información de la app**; en la app también puedes pulsar **Permitir acceso a notificaciones → Información de la app**).
+2. Pulsa el menú **⋮** (tres puntos, arriba a la derecha) y elige **"Permitir ajustes restringidos"** (puede llamarse "Allow restricted settings").
+3. Confirma con tu huella, patrón o PIN.
+4. Vuelve a **Ajustes → Notificaciones → Acceso a notificaciones** (o **Ajustes → Aplicaciones → Acceso especial → Acceso a notificaciones**) y activa el interruptor de **Pichincha Transferencias**.
+
+> Si el menú **⋮** no muestra "Permitir ajustes restringidos", primero pulsa **Permitir acceso a notificaciones** en la app e intenta activar el interruptor una vez; después repite los pasos 1 y 2.
+>
+> En **Xiaomi/HyperOS** suele estar en: Ajustes → Apps → Administrar apps → Pichincha Transferencias → ⋮ → Permitir ajustes restringidos (o Ajustes → Privacidad → Protección → Ajustes restringidos).
+
+**Alternativa por USB (ADB)** con el teléfono conectado y Depuración USB activada:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb shell appops set com.example.pichinchatransferencias ACCESS_RESTRICTED_SETTINGS allow
+& $adb shell cmd notification allow_listener com.example.pichinchatransferencias/.service.TransferenciaListenerService
+```
+
+El primer comando quita la restricción y el segundo activa el acceso a notificaciones directamente (equivale a encender el interruptor). Para comprobar que quedó activo, abre la app: debe decir **"✔ Acceso a notificaciones activado"**.
 
 ### Si Android muestra una advertencia de "app peligrosa" o "app desconocida"
 
@@ -22,7 +45,7 @@ Es normal en cualquier APK instalado fuera de Play Store; no significa que el ar
 2. **Permite instalar apps desconocidas** para la app con la que abres el APK (Chrome, Archivos, WhatsApp…): Ajustes → Aplicaciones → Acceso especial → Instalar apps desconocidas → elige la app → Permitir.
 3. Cuando aparezca el aviso de **Play Protect** ("App no segura" / "App bloqueada"), pulsa **Más detalles → Instalar de todos modos**. Si no aparece esa opción, abre Play Store → foto de perfil → Play Protect → ⚙ (ajustes) → desactiva temporalmente "Analizar apps en busca de amenazas", instala el APK y vuelve a activarlo.
 4. En **Xiaomi/HyperOS**, si lo bloquea la "verificación de apps", desactívala temporalmente en Ajustes → Privacidad/Protección.
-5. Al abrir la app por primera vez, pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias**. Ese permiso especial de Android no se puede pedir con un popup: se concede en la pantalla de ajustes que abre la app.
+5. Al abrir la app por primera vez, pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias**. Ese permiso especial de Android no se puede pedir con un popup: se concede en la pantalla de ajustes que abre la app. Si el interruptor está bloqueado ("Ajuste restringido"), mira la sección [No me deja activar el interruptor de notificaciones](#no-me-deja-activar-el-interruptor-de-notificaciones-ajuste-restringido).
 
 ### Instalar por USB (Depuración USB / ADB) — alternativa si Play Store bloquea
 
@@ -44,8 +67,8 @@ Si Play Protect bloquea la instalación del APK, puedes instalar la app por cabl
 **3. Descargar el APK e instalarlo** (PowerShell, en la carpeta que elijas):
 
 ```powershell
-# Descargar el APK v1.0.2
-Invoke-WebRequest -Uri "https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.2/PichinchaTransferencias-v1.0.2.apk" -OutFile "PichinchaTransferencias-v1.0.2.apk"
+# Descargar el APK v1.0.3
+Invoke-WebRequest -Uri "https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.3/PichinchaTransferencias-v1.0.3.apk" -OutFile "PichinchaTransferencias-v1.0.3.apk"
 
 # Ruta de adb (ajústala si lo tienes en otro lado)
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
@@ -54,10 +77,14 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb devices
 
 # Instalar (el -r actualiza si ya existe una versión con la misma firma)
-& $adb install -r "PichinchaTransferencias-v1.0.2.apk"
+& $adb install -r "PichinchaTransferencias-v1.0.3.apk"
+
+# Opcional: activar el acceso a notificaciones sin tocar el teléfono
+& $adb shell appops set com.example.pichinchatransferencias ACCESS_RESTRICTED_SETTINGS allow
+& $adb shell cmd notification allow_listener com.example.pichinchatransferencias/.service.TransferenciaListenerService
 ```
 
-Al final debe aparecer **`Success`**. También puedes hacer doble clic en **`instalar_por_usb.bat`** del repositorio pasando la ruta del APK como argumento: `instalar_por_usb.bat PichinchaTransferencias-v1.0.2.apk`.
+Al final de la instalación debe aparecer **`Success`**. También puedes hacer doble clic en **`instalar_por_usb.bat`** del repositorio pasando la ruta del APK como argumento: `instalar_por_usb.bat PichinchaTransferencias-v1.0.3.apk`.
 
 **Problemas frecuentes con ADB:**
 
@@ -91,7 +118,7 @@ Al final debe aparecer **`Success`**. También puedes hacer doble clic en **`ins
 3. Instala la app (ver [Descargar e instalar el APK](#descargar-e-instalar-el-apk)) y abre **Pichincha Transferencias**.
 4. Ingresa el **token**, el **chat ID** y, si hace falta, el **paquete de la app del banco**. Pulsa **Guardar configuración**.
 5. Pulsa **Probar envío**: debe llegar un mensaje de prueba al grupo.
-6. Pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias** en los ajustes del sistema.
+6. Pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias** en los ajustes del sistema. Si aparece bloqueado o dice "Ajuste restringido", sigue los pasos de [No me deja activar el interruptor de notificaciones](#no-me-deja-activar-el-interruptor-de-notificaciones-ajuste-restringido).
 7. Cuando llegue una notificación de transferencia del banco, la app la detectará y la reenviará al grupo.
 
 > **Paquete del banco**: el valor por defecto es `com.pichincha.banca.movil`. Si tu versión de la app del banco usa otro paquete, cámbialo en la pantalla de configuración. Puedes verificarlo con `adb shell pm list packages | findstr -i pichincha`.

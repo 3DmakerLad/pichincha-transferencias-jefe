@@ -20,7 +20,7 @@
 
     <string name="seccion_permiso">Acceso a notificaciones</string>
     <string name="permiso_activo">✔ Acceso a notificaciones activado</string>
-    <string name="permiso_inactivo">✖ Acceso a notificaciones desactivado. Actívalo para que la app pueda detectar transferencias.</string>
+    <string name="permiso_inactivo">✖ Acceso a notificaciones desactivado. Actívalo para que la app pueda detectar transferencias. Si aparece bloqueado («Ajuste restringido»), pulsa «Permitir acceso a notificaciones».</string>
 
     <string name="titulo_historial">Últimas transferencias detectadas</string>
     <string name="sin_historial">Aún no se ha detectado ninguna transferencia.</string>
@@ -30,8 +30,9 @@
     <string name="error_paquete">Ingresa el paquete de la app del banco</string>
 
     <string name="dialogo_permiso_titulo">Permiso de notificaciones</string>
-    <string name="dialogo_permiso_mensaje">Para detectar las transferencias, la app solo necesita acceso a las notificaciones. ¿Abrir los ajustes para activarlo?</string>
+    <string name="dialogo_permiso_mensaje">Para detectar las transferencias, la app solo necesita acceso a las notificaciones.\n\n1. Pulsa «Abrir ajustes» y activa «Pichincha Transferencias».\n\n2. Si el interruptor aparece bloqueado o dice «Ajuste restringido»: pulsa «Información de la app» → menú ⋮ (arriba a la derecha) → «Permitir ajustes restringidos» → confirma. Luego vuelve a «Acceso a notificaciones» y activa el interruptor.\n\nEn Xiaomi/HyperOS: Ajustes → Apps → Pichincha Transferencias → ⋮ → Permitir ajustes restringidos.\n\nADB (por USB): adb shell appops set com.example.pichinchatransferencias ACCESS_RESTRICTED_SETTINGS allow\ny adb shell cmd notification allow_listener com.example.pichinchatransferencias/.service.TransferenciaListenerService</string>
     <string name="dialogo_permiso_abrir">Abrir ajustes</string>
+    <string name="dialogo_permiso_info_app">Información de la app</string>
     <string name="dialogo_permiso_ahora_no">Ahora no</string>
 
     <string name="config_guardada">Configuración guardada</string>

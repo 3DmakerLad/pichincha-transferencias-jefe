@@ -1,6 +1,7 @@
 package com.example.pichinchatransferencias.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.TextView
@@ -63,7 +64,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding.btnProbar.setOnClickListener { probarEnvio() }
-        binding.btnPermisos.setOnClickListener { abrirAjustesNotificaciones() }
+        binding.btnPermisos.setOnClickListener { mostrarDialogoPermiso() }
         binding.btnLimpiar.setOnClickListener {
             store.limpiar()
             mostrarHistorial()
@@ -132,6 +133,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.dialogo_permiso_titulo)
             .setMessage(R.string.dialogo_permiso_mensaje)
             .setPositiveButton(R.string.dialogo_permiso_abrir) { _, _ -> abrirAjustesNotificaciones() }
+            .setNeutralButton(R.string.dialogo_permiso_info_app) { _, _ -> abrirInfoApp() }
             .setNegativeButton(R.string.dialogo_permiso_ahora_no, null)
             .show()
     }
@@ -139,6 +141,22 @@ class MainActivity : AppCompatActivity() {
     private fun abrirAjustesNotificaciones() {
         try {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (e: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    // En Android 13+ las apps instaladas fuera de Play Store tienen el acceso a notificaciones
+    // bloqueado ("Ajuste restringido"). Se desbloquea desde Información de la app > menu ⋮ >
+    // "Permitir ajustes restringidos".
+    private fun abrirInfoApp() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName")
+                )
+            )
         } catch (e: Exception) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
