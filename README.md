@@ -4,7 +4,9 @@ App Android (Kotlin) que escucha las notificaciones de transferencias recibidas 
 
 ## Descargar el APK
 
-Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)** (`PichinchaTransferencias-v1.0.0-debug.apk`). Es un APK de depuración (debug), instalable en Android 8.0 o superior permitiendo la instalación de orígenes desconocidos.
+Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)** (`app-debug.apk`). Es un APK de depuración (debug), instalable en Android 8.0 o superior permitiendo la instalación de orígenes desconocidos.
+
+Descarga directa: https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.0/app-debug.apk
 
 ## Características
 
