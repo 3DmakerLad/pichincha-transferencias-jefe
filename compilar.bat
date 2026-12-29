@@ -1,3 +1,4 @@
-cd C:\Users\MY MSI\Documents\pichincha-transferencias-jefe
-./gradlew assembleDebug --no-daemon
+@echo off
+cd /d "%~dp0"
+call gradlew.bat assembleDebug --no-daemon
 pause

@@ -1,156 +1,213 @@
 package com.example.pichinchatransferencias.model
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.util.Locale
 import java.util.regex.Pattern
 
-/** Parser adaptado al formato típico de SMS de Banco Pichincha.
-   * Busca patrones como: "$ XX.XX", "A NOMBRE DE [nombre]", "CÓDIGO: XXXX",
-   * y fechas/horas al final del mensaje.
-   * Descarta intencionalmente notificaciones que contengan palabras clave
-   * de seguridad (OTP, código, clave, inicio de sesión). */
+/**
+ * Parser de notificaciones de transferencia del Banco Pichincha.
+ *
+ * Extrae monto, nombre del cliente, código de referencia y fecha/hora a partir
+ * del texto de una notificación. Descarta notificaciones de seguridad
+ * (OTP, claves, códigos de verificación, inicios de sesión) y cualquier texto
+ * que no parezca una transferencia.
+ */
 object ParserBancoPichincha {
 
-    /** Extrae los datos clave de un SMS del banco Pichincha.
-     * Devuelve null si el SMS no parece ser una notificación de transferencia. */
+    private val PALABRAS_BLOQUEADAS = listOf(
+        "OTP",
+        "CLAVE",
+        "INICIO DE SESIÓN",
+        "INICIO DE SESION",
+        "CÓDIGO DE VERIFICACIÓN",
+        "CODIGO DE VERIFICACION",
+        "CÓDIGO DE SEGURIDAD",
+        "CODIGO DE SEGURIDAD",
+        "TOKEN DE SEGURIDAD"
+    )
+
+    private val PALABRAS_TRANSFERENCIA = listOf("TRANSFERENCIA", "RECIBISTE", "ABONO", "TRANSFER")
+
+    private val REGEX_MONTO_DOLAR = Pattern.compile("\\$\\s*([0-9][0-9.,]*)")
+    private val REGEX_MONTO_TEXTO = Pattern.compile(
+        "(?:IMPORTE|MONTO|VALOR)\\s*:?\\s*\\$?\\s*([0-9][0-9.,]*)",
+        Pattern.CASE_INSENSITIVE
+    )
+
+    private val REGEX_FECHA_ISO = Regex("\\b\\d{4}-\\d{2}-\\d{2}\\b")
+    private val REGEX_FECHA_DMA = Regex("\\b\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b")
+    private val REGEX_HORA = Regex("\\b(?:[01]?\\d|2[0-3]):[0-5]\\d\\b")
+
+    private val PATRONES_NOMBRE = listOf(
+        Regex("A\\s+NOMBRE\\s+DE\\s+", RegexOption.IGNORE_CASE),
+        Regex("A\\s+FAVOR\\s+DE\\s+", RegexOption.IGNORE_CASE),
+        Regex("BENEFICIARIO\\s*:?\\s*", RegexOption.IGNORE_CASE),
+        Regex("ORDENANTE\\s*:?\\s*", RegexOption.IGNORE_CASE),
+        Regex("REMITENTE\\s*:?\\s*", RegexOption.IGNORE_CASE)
+    )
+
+    /** Fallback para frases como "Transferencia de Juan Pérez" (nombres con mayúscula inicial). */
+    private val REGEX_NOMBRE_DE =
+        Regex("\\b[Dd][Ee]\\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){0,3})")
+
+    private val PATRONES_CODIGO = listOf(
+        Regex(
+            "C[OÓ]DIGO(?:\\s+DE\\s+REFERENCIA)?\\s*[:#]\\s*([A-Za-z0-9][A-Za-z0-9._-]*)",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            "C[OÓ]DIGO\\s+DE\\s+REFERENCIA\\s+([A-Za-z0-9][A-Za-z0-9._-]*)",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            "NRO\\.?\\s*(?:DE\\s*)?REFERENCIA\\s*[:#]?\\s*([A-Za-z0-9][A-Za-z0-9._-]*)",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            "REFERENCIA\\s*[:#]?\\s*([A-Za-z0-9][A-Za-z0-9._-]*)",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            "\\bREF\\s*[:#]\\s*([A-Za-z0-9][A-Za-z0-9._-]*)",
+            RegexOption.IGNORE_CASE
+        )
+    )
+
+    private val REGEX_CORTE_NOMBRE = Regex(
+        "(?:[,;\\n]|\\.\\s+|\\s+(?:(?:C[OÓ]DIGO|REF(?:ERENCIA)?|POR|CON|EL|A\\s+LAS|NRO|FECHA)\\b|N°)" +
+            "|\\s*\\$" +
+            "|\\s+\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}" +
+            "|\\s+\\d{4}-\\d{2}-\\d{2}" +
+            "|\\s+\\d{1,2}:\\d{2})",
+        RegexOption.IGNORE_CASE
+    )
+
+    /**
+     * Extrae los datos de una notificación de transferencia.
+     * Devuelve null si el texto no es una transferencia o es una notificación de seguridad.
+     */
     fun parsearSms(textoSms: String): TransferenciaData? {
-        val upper = textoSms.toUpperCase()
+        val texto = textoSms.trim()
+        if (texto.isEmpty()) return null
 
-        // 1. DESCARTAR: Si contiene palabras clave de seguridad, no procesar
-        val palabrasDescartar = listOf("OTP", "CÓDIGO", "CLAVE", "INICIO DE SESIÓN", "SEGURIDAD")
-        if (palabrasDescartar.any { upper.contains(it) }) {
-            return null
-        }
-
-        // 1. MONTO: Buscar patrón "$ NÚMERO" o "NÚMERO,XX" (el primer número con punto que encontremos después de un signo de dólar o al inicio)
-        val monto = extraerMonto(textoSms)
-
-        // 2. NOMBRE: Buscar "A NOMBRE DE [nombre]" o "A FAVOR DE [nombre]"
-        val nombre = extraerNombre(textoSms)
-
-        // 3. CÓDIGO DE REFERENCIA: Buscar "CÓDIGO:" o "REF:" seguido de alfanuméricos
-        val codigoReferencia = extraerCodigo(textoSms)
-
-        // 4. FECHA Y HORA: Normalmente aparecen al final del SMS en formato "dd/MM/yyyy HH:mm" o solo "HH:MM"
-        val fechaHora = extraerFechaHora(textoSms)
-
-        // Validación final: el SMS debe contener palabras clave de transferencia
-        val palabrasClave = listOf("TRANSFERENCIA", "RECIBISTE", "ABONO", "TRANSFER")
-        if (!palabrasClave.any { upper.contains(it) }) {
-            return null
-        }
+        val upper = texto.uppercase(Locale.ROOT)
+        if (PALABRAS_BLOQUEADAS.any { upper.contains(it) }) return null
+        if (PALABRAS_TRANSFERENCIA.none { upper.contains(it) }) return null
 
         return TransferenciaData(
-            monto = monto,
-            nombreTransferente = nombre,
-            codigoReferencia = codigoReferencia,
-            fechaHora = fechaHora,
-            textoCompleto = textoSms
+            monto = extraerMonto(texto) ?: MONTO_NO_INDICADO,
+            nombreTransferente = extraerNombre(texto),
+            codigoReferencia = extraerCodigo(texto),
+            fechaHora = extraerFechaHora(texto),
+            textoCompleto = texto
         )
     }
 
-    /** Extrae el monto: busca "$" seguido de número, o un número con punto/decimal al inicio o después de "IMPORTE:" */
-    private fun extraerMonto(texto: String): String {
-        // Patrón 1: "$ 85.00" o "$85.00"
-        val patronDolar = Pattern.compile("\\$\\s*([0-9.,]+)")
-        val matcher = patronDolar.matcher(texto)
-        if (matcher.find()) {
-            return matcher.group(1).replace(".", "").replace(",", ".")
-        }
-
-        // Patrón 2: "IMPORTE: 85.00" o "Monto: 85.00"
-        val patronTexto = Pattern.compile("(?:IMPORTE|MONTO)\\s*:\\s*([0-9.,]+)")
-        matcher = patronTexto.matcher(texto)
-        if (matcher.find()) {
-            return matcher.group(1).replace(".", "").replace(",", ".")
-        }
-
-        // Patrón 3: Si el texto empieza con un número con punto (ej. "85.00 transferencia...")
-        if (texto.trim().startsWith(".") || texto.trim().matches(Regex("^[0-9]+\\.[0-9]+"))) {
-            return texto.trim().split(" ")[0].replace(".", "").replace(",", ".")
-        }
-
-        return "0.00"
-    }
-
-    /** Intenta extraer el nombre del beneficiario buscando "A NOMBRE DE" o "A FAVOR DE". */
-    private fun extraerNombre(texto: String): String {
-        // Patrón: "A NOMBRE DE Juan Pérez" o "A FAVOR DE María Gómez"
-        val patrones = listOf("A NOMBRE DE ", "A FAVOR DE ")
-        for (patron in patrones) {
-            val idx = texto.indexOf(patron)
-            if (idx >= 0) {
-                val despues = texto.substring(idx + patron.length)
-                // El nombre suele terminar en una coma, punto y seguido de "REF:" o fecha
-                val fin = despues.indexOf(",")
-                if (fin >= 0) {
-                    return despues.substring(0, fin).trim()
-                } else {
-                    // Si no hay coma, tomar hasta el próximo espacio que venga seguido de "REF" o fecha
-                    val palabras = despues.split(" ")
-                    for (i in palabras.indices) {
-                        if (palabras[i].equals("REF", ignoreCase = true) || patrones.any { despues.contains(it) }) {
-                            return palabras.slice(0, i).joinToString(" ").trim()
-                        }
-                    }
-                    return despues.trim()
-                }
+    private fun extraerMonto(texto: String): String? {
+        for (patron in listOf(REGEX_MONTO_DOLAR, REGEX_MONTO_TEXTO)) {
+            val matcher = patron.matcher(texto)
+            if (matcher.find()) {
+                val bruto = matcher.group(1) ?: continue
+                val normalizado = normalizarMonto(bruto)
+                if (normalizado != null) return normalizado
             }
         }
-        // Si no encontró el patrón, devolver vacío (se mostrará "Cliente anónimo")
+        return null
+    }
+
+    /**
+     * Convierte montos como "1.234,56", "1,234.56", "85,50", "85.00" a "1234.56".
+     */
+    private fun normalizarMonto(bruto: String): String? {
+        val s = bruto.trim().trimEnd('.', ',')
+        if (s.isEmpty()) return null
+
+        val lastComma = s.lastIndexOf(',')
+        val lastDot = s.lastIndexOf('.')
+        val tieneComa = lastComma >= 0
+        val tienePunto = lastDot >= 0
+
+        val numero: String = when {
+            tieneComa && tienePunto -> {
+                if (lastComma > lastDot) {
+                    // 1.234,56 -> coma decimal
+                    s.replace(".", "").replace(',', '.')
+                } else {
+                    // 1,234.56 -> punto decimal
+                    s.replace(",", "")
+                }
+            }
+            tieneComa -> {
+                if (s.count { it == ',' } > 1) {
+                    // 1,234,567 -> separadores de miles
+                    s.replace(",", "")
+                } else {
+                    val decimales = s.length - lastComma - 1
+                    if (decimales == 3) s.replace(",", "") else s.replace(',', '.')
+                }
+            }
+            tienePunto -> {
+                if (s.count { it == '.' } > 1) {
+                    // 1.234.567 -> separadores de miles
+                    s.replace(".", "")
+                } else {
+                    val decimales = s.length - lastDot - 1
+                    if (decimales == 3) s.replace(".", "") else s
+                }
+            }
+            else -> s
+        }
+
+        return try {
+            BigDecimal(numero).setScale(2, RoundingMode.HALF_UP).toPlainString()
+        } catch (e: NumberFormatException) {
+            null
+        }
+    }
+
+    private fun extraerNombre(texto: String): String {
+        for (patron in PATRONES_NOMBRE) {
+            val match = patron.find(texto) ?: continue
+            val resto = texto.substring(match.range.last + 1)
+            val nombre = limpiarNombre(resto)
+            if (nombre.isNotEmpty()) return nombre
+        }
+        val matchDe = REGEX_NOMBRE_DE.find(texto)
+        if (matchDe != null) {
+            return limpiarNombre(matchDe.groupValues[1])
+        }
         return ""
     }
 
-    /** Intenta extraer un código de referencia tipo "TRX-001" o "M-555" */
-    private fun extraerCodigo(texto: String): String {
-        // Patrón: "CÓDIGO: TRX-001" o "Código: M-555"
-        val patrones = listOf("CÓDIGO:", "Código:", "REF:", "REF:")
-        for (patron in patrones) {
-            val idx = texto.indexOf(patron)
-            if (idx >= 0) {
-                val despues = texto.substring(idx + patron.length).trim()
-                // El código suele ser alfanumérico corto (no contiene espacios)
-                val fin = despues.indexOf(" ")
-                if (fin >= 0) {
-                    return despues.substring(0, fin).trim()
-                } else {
-                    return despues.trim()
-                }
-            }
-        }
-        // Si no encontró código, devolver "SIN-CODIGO"
-        return "SIN-CODIGO"
+    private fun limpiarNombre(resto: String): String {
+        val linea = resto.lineSequence().first().trim()
+        val corte = REGEX_CORTE_NOMBRE.find(linea)
+        val nombre = (if (corte != null) linea.substring(0, corte.range.first) else linea)
+            .trim()
+            .trimEnd('.', ',', ';', '-', ':')
+        return nombre.take(60).trim()
     }
 
-    /** Extrae la fecha y hora que normalmente aparecen al final del SMS.
-     * Busca patrones como "14:30 14/12/2026" o solo "14:30". */
-    private fun extraerFechaHora(texto: String): String {
-        val ultimasPalabras = texto.split(" ").takeLast(2).joinToString(" ")
-        // Si el último elemento tiene formato HH:MM y el anterior dd/MM/yyyy
-        val partes = ultimasPalabras.split(" ")
-        if (partes.size == 2) {
-            val primero = partes[0]
-            val segundo = partes[1]
-            // Verificamos si primero es hora y segundo es fecha
-            if (primero.matches(Regex("^\\d{2}:\\d{2}$")) && segundo.matches(Regex("^\\d{2}/\\d{2}/\\d{4}$"))) {
-                return ultimasPalabras
-            }
-            // Si solo hay hora
-            if (primero.matches(Regex("^\\d{2}:\\d{2}$"))) {
-                return primero
-            }
-            // Si solo hay fecha
-            if (segundo.matches(Regex("^\\d{2}/\\d{2}/\\d{4}$"))) {
-                return segundo
-            }
+    private fun extraerCodigo(texto: String): String {
+        for (patron in PATRONES_CODIGO) {
+            val match = patron.find(texto) ?: continue
+            val codigo = match.groupValues[1].trimEnd('.', ',', ';')
+            if (codigo.isNotEmpty()) return codigo
         }
-        // Fallback: si el SMS contiene una fecha tipo dd/MM/yyyy, intentemos encontrarla
-        val patronFecha = Pattern.compile("\\d{2}/\\d{2}/\\d{4}")
-        val matcher = patronFecha.matcher(texto)
-        if (matcher.find()) {
-            // Devolver lo que haya después de la fecha (puede ser la hora)
-            val despues = texto.substring(matcher.end()).trim()
-            val hora = despues.split(" ").takeIf { it.matches(Regex("^\\d{2}:\\d{2}$")) }?.takeIf { it.isNotEmpty() }?.trim()
-            return if (hora != null) "$matcher.group() $hora" else matcher.group()
-        }
-        return "HH:MM"
+        return ""
     }
+
+    private fun extraerFechaHora(texto: String): String {
+        val fecha = REGEX_FECHA_ISO.find(texto)?.value ?: REGEX_FECHA_DMA.find(texto)?.value
+        val hora = REGEX_HORA.find(texto)?.value
+        return when {
+            fecha != null && hora != null -> "$fecha $hora"
+            fecha != null -> fecha
+            hora != null -> hora
+            else -> ""
+        }
+    }
+
+    const val MONTO_NO_INDICADO = "No indicado"
 }

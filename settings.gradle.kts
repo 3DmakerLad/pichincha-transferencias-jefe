@@ -1,10 +1,18 @@
-dependencyManagement {
-    dependencies {
-        // Versiones de AndroidX gestionadas centralmente
-        androidX = [
-            "core-ktx": "1.13.0",
-            "material": "1.11.0",
-            "constraintlayout": "2.1.4"
-        ]
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
     }
 }
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "pichincha-transferencias-jefe"
+include(":app")

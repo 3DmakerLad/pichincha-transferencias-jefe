@@ -1,6 +1,7 @@
 # Android / Gradle
 *.iml
 .gradle/
+.kotlin/
 /local.properties
 /build/
 /app/build/
@@ -12,6 +13,7 @@
 *.ap_
 *.dex
 *.class
+*.hprof
 
 # Android Studio / IntelliJ
 .idea/

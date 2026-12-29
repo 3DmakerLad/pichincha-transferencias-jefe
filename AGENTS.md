@@ -1,0 +1,108 @@
+# AGENTS.md — Guía para continuar este proyecto (para una IA o desarrollador en otra PC)
+
+Este archivo resume el estado, la arquitectura y las tareas pendientes de la app **Pichincha Transferencias**.
+Léelo antes de modificar cualquier archivo.
+
+## 1. Qué es la app
+
+App Android nativa (Kotlin, Views + Material 3) que:
+
+1. Escucha las notificaciones del sistema con un `NotificationListenerService`.
+2. Filtra solo las notificaciones de la app del banco configurada (por defecto `com.pichincha.banca.movil`).
+3. Interpreta el texto de la notificación con `ParserBancoPichincha` (monto, cliente, referencia, fecha/hora).
+4. Guarda las transferencias detectadas en un historial local (máx. 50, en SharedPreferences como JSON).
+5. Reenvía cada transferencia nueva como mensaje de texto a un grupo/chat de Telegram usando la Bot API (`sendMessage`).
+
+La pantalla principal permite configurar token del bot, chat ID y paquete del banco; probar el envío; abrir los ajustes de acceso a notificaciones; y ver/limpiar el historial.
+
+## 2. Estado actual
+
+- El proyecto **compila** (`assembleDebug`) y las **pruebas unitarias pasan** (`testDebugUnitTest`).
+- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17.
+- No hay `local.properties` en el repo (está en `.gitignore`): cada PC debe crearlo o definir `ANDROID_HOME`.
+- No hay firma de release ni CI. Solo se genera APK debug.
+
+## 3. Cómo compilar y probar
+
+Requisitos en la PC nueva: **JDK 17**, **Android SDK** con `platforms;android-34`, `build-tools;34.0.0` y `platform-tools` (Android Studio los instala; si no, usar `sdkmanager`). El wrapper descarga Gradle 8.2 solo.
+
+Windows (PowerShell):
+
+```powershell
+# Opción A: Android Studio → abrir la carpeta y sincronizar Gradle.
+# Opción B: línea de comandos
+$env:JAVA_HOME = "C:\ruta\al\jdk-17"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+# Si no existe local.properties:
+# Set-Content local.properties "sdk.dir=C\:\\Users\\TU_USUARIO\\AppData\\Local\\Android\\Sdk"
+
+.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
+```
+
+- APK de salida: `app\build\outputs\apk\debug\app-debug.apk`
+- También existe `compilar.bat` (ejecuta `gradlew.bat assembleDebug --no-daemon`).
+- Instalar en un teléfono con depuración USB: `adb install -r app\build\outputs\apk\debug\app-debug.apk`
+- Ver logs del servicio: `adb logcat -s TransferenciaListener Telegram`
+
+## 4. Mapa de archivos
+
+```
+settings.gradle.kts / build.gradle.kts / gradle.properties   Configuración Gradle
+gradle/wrapper/ + gradlew(.bat)                             Wrapper de Gradle 8.2
+compilar.bat                                                Script de compilación (Windows)
+app/build.gradle.kts                                        Configuración del módulo :app
+app/src/main/AndroidManifest.xml                            Activity launcher + servicio listener
+app/src/main/java/com/example/pichinchatransferencias/
+  ui/MainActivity.kt                 Pantalla de configuración, prueba e historial (ViewBinding)
+  service/TransferenciaListenerService.kt  NotificationListenerService
+  model/ParserBancoPichincha.kt      Parser de texto de notificación (lógica pura, testeable)
+  model/TransferenciaData.kt         Data class (monto, nombreTransferente, codigoReferencia, fechaHora, textoCompleto)
+  data/ConfigStore.kt                SharedPreferences de configuración (token, chat ID, paquete banco)
+  data/TransferenciaStore.kt         Historial JSON + deduplicación por clave
+  network/TelegramClient.kt          POST a https://api.telegram.org/bot<token>/sendMessage + formateo del mensaje
+app/src/main/res/
+  layout/activity_main.xml           UI (TextInputLayout, MaterialButton, historial dinámico)
+  values/strings.xml, colors.xml, themes.xml
+  drawable/ic_launcher_foreground.xml + mipmap-anydpi-v26/ic_launcher*.xml (ícono adaptativo)
+app/src/test/java/.../ParserBancoPichinchaTest.kt   Pruebas JUnit 4 del parser
+```
+
+## 5. Flujo de datos
+
+1. Llega una notificación → `TransferenciaListenerService.onNotificationPosted(sbn)`.
+2. Se descarta si `sbn.packageName != ConfigStore.paqueteBanco`.
+3. Se toma el texto: `EXTRA_BIG_TEXT` → `EXTRA_TEXT` → `EXTRA_TITLE`.
+4. `ParserBancoPichincha.parsearSms(texto)` devuelve `TransferenciaData?` (null si es OTP/clave o no es transferencia).
+5. `TransferenciaStore.agregarSiNueva()` deduplica (misma clave = no se reenvía) y guarda (máx. 50).
+6. Si hay token y chat ID, se envía a Telegram en un `ExecutorService` de un solo hilo con `TelegramClient.enviarMensaje()`.
+7. `MainActivity` en `onResume` actualiza estado del permiso de listener e historial.
+
+## 6. Decisiones de diseño
+
+- **Sin Room/Compose/WorkManager**: se simplificó a Views + SharedPreferences JSON + `HttpURLConnection` para reducir dependencias y facilitar la compilación. Si se necesita reintento offline, agregar WorkManager.
+- **Parser puro en `model`**: no depende de Android, por eso se prueba con JUnit local.
+- **Monto normalizado** a formato decimal con punto y 2 decimales (`1.234,56` → `1234.56`; `85,50` → `85.50`).
+- **Bloqueo de seguridad**: si el texto contiene OTP, CLAVE, INICIO DE SESIÓN, CÓDIGO DE VERIFICACIÓN/SEGURIDAD o TOKEN DE SEGURIDAD, se descarta.
+- **Mensaje Telegram en texto plano** (sin `parse_mode`) para evitar problemas de escape.
+- **Token en SharedPreferences sin cifrar** (privadas de la app). Ver tareas pendientes.
+
+## 7. Tareas pendientes / cómo seguir
+
+Mejoras sugeridas (en orden de prioridad):
+
+1. **Validar el parser con notificaciones reales** de la app del Banco Pichincha (Ecuador): ajustar `ParserBancoPichincha.kt` y añadir casos a `ParserBancoPichinchaTest.kt`. Formatos alternativos a cubrir: “Recibiste una transferencia de…”, “Transferencia exitosa…”, montos sin `$`, referencias con prefijos distintos.
+2. **Confirmar el paquete real** de la app del banco. Por defecto se usa `com.pichincha.banca.movil`; se puede cambiar desde la UI. Para verificarlo en el teléfono: `adb shell pm list packages | findstr -i pichincha`.
+3. **Reintentos**: si falla el envío a Telegram (sin internet), hoy solo se registra en log. Encolar pendientes (WorkManager/Room o guardar en `TransferenciaStore` un flag `enviada` y reintentar).
+4. **Seguridad del token**: usar `EncryptedSharedPreferences` (`androidx.security:security-crypto`) o DataStore cifrado.
+5. **Notificaciones propias opcionales**: mostrar una notificación local de confirmación/error (requiere permiso `POST_NOTIFICATIONS` en Android 13+).
+6. **Pruebas instrumentadas** y pruebas de `TransferenciaStore`/`TelegramClient` (este último con MockWebServer o inyección de URL).
+7. **Firma de release** (keystore fuera del repo) y quizá workflow de GitHub Actions para `assembleDebug` + tests.
+8. **Idioma**: la UI está en español; si se agrega otro idioma, crear `values-en/strings.xml`.
+
+## 8. Reglas para agentes
+
+- No subir a Git: `local.properties`, keystores (`*.jks`, `*.keystore`), tokens reales de Telegram ni `app/build/`.
+- Mantener el texto de la UI en español y el `applicationId` actual salvo petición expresa.
+- Ejecutar antes de cada commit: `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon`.
+- Actualizar este archivo y `README.md` si se cambia la arquitectura o se agregan funciones.
+- El repo remoto es `https://github.com/darlock777/pichincha-transferencias-jefe` (rama `main`).

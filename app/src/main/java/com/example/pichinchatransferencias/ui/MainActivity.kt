@@ -1,0 +1,183 @@
+package com.example.pichinchatransferencias.ui
+
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.example.pichinchatransferencias.R
+import com.example.pichinchatransferencias.data.ConfigStore
+import com.example.pichinchatransferencias.data.TransferenciaStore
+import com.example.pichinchatransferencias.databinding.ActivityMainBinding
+import com.example.pichinchatransferencias.network.TelegramClient
+import java.util.concurrent.Executors
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var config: ConfigStore
+    private lateinit var store: TransferenciaStore
+    private val executor = Executors.newSingleThreadExecutor()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        config = ConfigStore(this)
+        store = TransferenciaStore(this)
+
+        cargarConfiguracion()
+        configurarBotones()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        actualizarEstadoPermiso()
+        mostrarHistorial()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        executor.shutdownNow()
+    }
+
+    private fun cargarConfiguracion() {
+        binding.tokenInput.setText(config.tokenTelegram)
+        binding.chatIdInput.setText(config.chatIdTelegram)
+        binding.paqueteInput.setText(config.paqueteBanco)
+    }
+
+    private fun configurarBotones() {
+        binding.btnGuardar.setOnClickListener {
+            if (guardarConfiguracion()) {
+                mostrarToast(getString(R.string.config_guardada))
+            }
+        }
+        binding.btnProbar.setOnClickListener { probarEnvio() }
+        binding.btnPermisos.setOnClickListener { abrirAjustesNotificaciones() }
+        binding.btnLimpiar.setOnClickListener {
+            store.limpiar()
+            mostrarHistorial()
+            mostrarToast(getString(R.string.historial_borrado))
+        }
+    }
+
+    private fun guardarConfiguracion(): Boolean {
+        val token = binding.tokenInput.text?.toString().orEmpty().trim()
+        val chatId = binding.chatIdInput.text?.toString().orEmpty().trim()
+        val paquete = binding.paqueteInput.text?.toString().orEmpty().trim()
+
+        var valido = true
+        if (token.isEmpty()) {
+            binding.tokenLayout.error = getString(R.string.error_token)
+            valido = false
+        } else {
+            binding.tokenLayout.error = null
+        }
+        if (chatId.isEmpty()) {
+            binding.chatIdLayout.error = getString(R.string.error_chat_id)
+            valido = false
+        } else {
+            binding.chatIdLayout.error = null
+        }
+        if (paquete.isEmpty()) {
+            binding.paqueteLayout.error = getString(R.string.error_paquete)
+            valido = false
+        } else {
+            binding.paqueteLayout.error = null
+        }
+
+        if (valido) config.guardar(token, chatId, paquete)
+        return valido
+    }
+
+    private fun probarEnvio() {
+        if (!guardarConfiguracion()) return
+        val token = config.tokenTelegram
+        val chatId = config.chatIdTelegram
+
+        binding.btnProbar.isEnabled = false
+        binding.btnProbar.text = getString(R.string.probando)
+        executor.execute {
+            val resultado = TelegramClient.enviarMensaje(
+                token,
+                chatId,
+                getString(R.string.mensaje_prueba)
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                binding.btnProbar.isEnabled = true
+                binding.btnProbar.text = getString(R.string.btn_probar)
+                val texto = if (resultado.ok) {
+                    getString(R.string.prueba_ok)
+                } else {
+                    getString(R.string.prueba_error, resultado.detalle)
+                }
+                mostrarToast(texto)
+            }
+        }
+    }
+
+    private fun abrirAjustesNotificaciones() {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (e: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun tieneAccesoNotificaciones(): Boolean {
+        val habilitados = Settings.Secure.getString(
+            contentResolver,
+            "enabled_notification_listeners"
+        ).orEmpty()
+        return habilitados.split(":").any { it.contains(packageName) }
+    }
+
+    private fun actualizarEstadoPermiso() {
+        val activo = tieneAccesoNotificaciones()
+        binding.tvEstadoPermiso.text = getString(
+            if (activo) R.string.permiso_activo else R.string.permiso_inactivo
+        )
+        binding.tvEstadoPermiso.setTextColor(
+            ContextCompat.getColor(this, if (activo) R.color.estado_ok else R.color.estado_error)
+        )
+    }
+
+    private fun mostrarHistorial() {
+        val lista = store.listar()
+        binding.historialContainer.removeAllViews()
+        if (lista.isEmpty()) {
+            binding.historialContainer.addView(etiqueta(getString(R.string.sin_historial)))
+            return
+        }
+        lista.take(MAX_HISTORIAL_VISIBLE).forEach { t ->
+            val texto = buildString {
+                append(t.monto.ifBlank { "Monto no indicado" })
+                append(" · ")
+                append(t.nombreTransferente.ifBlank { "Cliente no indicado" })
+                if (t.codigoReferencia.isNotBlank()) append(" · Ref: ${t.codigoReferencia}")
+                if (t.fechaHora.isNotBlank()) append(" · ${t.fechaHora}")
+            }
+            binding.historialContainer.addView(etiqueta(texto))
+        }
+    }
+
+    private fun etiqueta(texto: String): TextView =
+        TextView(this).apply {
+            this.text = texto
+            setTextColor(ContextCompat.getColor(context, R.color.texto_secundario))
+            textSize = 14f
+            setPadding(0, 8, 0, 8)
+        }
+
+    private fun mostrarToast(mensaje: String) {
+        Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
+    }
+
+    companion object {
+        private const val MAX_HISTORIAL_VISIBLE = 10
+    }
+}
