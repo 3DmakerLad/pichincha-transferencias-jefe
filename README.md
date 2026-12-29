@@ -24,6 +24,51 @@ Es normal en cualquier APK instalado fuera de Play Store; no significa que el ar
 4. En **Xiaomi/HyperOS**, si lo bloquea la "verificación de apps", desactívala temporalmente en Ajustes → Privacidad/Protección.
 5. Al abrir la app por primera vez, pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias**. Ese permiso especial de Android no se puede pedir con un popup: se concede en la pantalla de ajustes que abre la app.
 
+### Instalar por USB (Depuración USB / ADB) — alternativa si Play Store bloquea
+
+Si Play Protect bloquea la instalación del APK, puedes instalar la app por cable USB usando **ADB**, sin pasar por Play Store.
+
+**1. Preparar el teléfono (activar Depuración USB):**
+
+1. Abre **Ajustes → Acerca del teléfono** (o "Información del teléfono") y toca **Número de compilación** 7 veces hasta que diga "Ya eres desarrollador".
+2. Ve a **Ajustes → Sistema → Opciones de desarrollador** y activa **Depuración USB**.
+   - En Xiaomi/HyperOS activa también **Instalar vía USB**.
+3. Conecta el teléfono a la PC con un cable USB de datos (no solo de carga).
+4. En el teléfono aparece el aviso **"¿Permitir depuración USB?"**: márcalo y pulsa **Permitir** (si no aparece, desconecta y reconecta el cable o cambia el modo USB a "Transferencia de archivos").
+
+**2. Preparar la PC (ADB):**
+
+- Ya viene con Android Studio: carpeta `C:\Users\TU_USUARIO\AppData\Local\Android\Sdk\platform-tools\adb.exe`.
+- Si no lo tienes, descarga [platform-tools de Android](https://developer.android.com/tools/releases/platform-tools), descomprímelo y usa la ruta donde quede `adb.exe`.
+
+**3. Descargar el APK e instalarlo** (PowerShell, en la carpeta que elijas):
+
+```powershell
+# Descargar el APK v1.0.2
+Invoke-WebRequest -Uri "https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.2/PichinchaTransferencias-v1.0.2.apk" -OutFile "PichinchaTransferencias-v1.0.2.apk"
+
+# Ruta de adb (ajústala si lo tienes en otro lado)
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+
+# Comprobar que el teléfono está conectado y autorizado (debe decir "device")
+& $adb devices
+
+# Instalar (el -r actualiza si ya existe una versión con la misma firma)
+& $adb install -r "PichinchaTransferencias-v1.0.2.apk"
+```
+
+Al final debe aparecer **`Success`**. También puedes hacer doble clic en **`instalar_por_usb.bat`** del repositorio pasando la ruta del APK como argumento: `instalar_por_usb.bat PichinchaTransferencias-v1.0.2.apk`.
+
+**Problemas frecuentes con ADB:**
+
+| Mensaje | Solución |
+| --- | --- |
+| No aparece ningún teléfono en `adb devices` | Cable de datos, Depuración USB activada, aceptar el aviso "Permitir depuración USB" en el teléfono. |
+| El teléfono aparece como `unauthorized` | Desbloquea el teléfono y acepta el aviso "Permitir depuración USB" (marca "Siempre permitir"). |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` o "signatures do not match" | Desinstala la versión anterior de la app e intenta de nuevo. |
+| `INSTALL_FAILED_USER_RESTRICTED` (Xiaomi/MIUI) | Activa **Instalar vía USB** en Opciones de desarrollador e inicia sesión en tu cuenta Mi. |
+| Play Protect bloquea incluso por ADB | Play Store → perfil → Play Protect → ⚙ → desactiva temporalmente "Analizar apps en busca de amenazas" y reintenta. |
+
 ## Características
 
 - Escucha las notificaciones solo de la app del banco configurada (por defecto `com.pichincha.banca.movil`).
@@ -43,7 +88,7 @@ Es normal en cualquier APK instalado fuera de Play Store; no significa que el ar
 
 1. **Crea el bot**: en Telegram habla con [@BotFather](https://t.me/BotFather), usa `/newbot` y copia el token que te da.
 2. **Obtén el chat ID**: agrega el bot a tu grupo, envía un mensaje y consulta `https://api.telegram.org/bot<TU_TOKEN>/getUpdates` para ver el `chat.id` (los grupos suelen empezar con `-100`).
-3. Instala la app (`app-debug.apk`) y abre **Pichincha Transferencias**.
+3. Instala la app (ver [Descargar e instalar el APK](#descargar-e-instalar-el-apk)) y abre **Pichincha Transferencias**.
 4. Ingresa el **token**, el **chat ID** y, si hace falta, el **paquete de la app del banco**. Pulsa **Guardar configuración**.
 5. Pulsa **Probar envío**: debe llegar un mensaje de prueba al grupo.
 6. Pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias** en los ajustes del sistema.

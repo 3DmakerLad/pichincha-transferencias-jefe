@@ -48,6 +48,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 - APK debug: `app\build\outputs\apk\debug\app-debug.apk`
 - APK release: `app\build\outputs\apk\release\app-release.apk` (firmado con esquema v2; verificar con `apksigner verify --verbose --print-certs`)
 - También existe `compilar.bat` (ejecuta `gradlew.bat assembleDebug --no-daemon`).
+- **Instalación por USB (ADB)**: el README tiene la guía paso a paso ("Instalar por USB (Depuración USB / ADB)") y el script `instalar_por_usb.bat <apk>` para Windows. Sirve cuando Play Protect bloquea la instalación desde el teléfono; no requiere cambios en la app. La app solo debe pedir acceso a notificaciones (no agregar permisos).
 - Instalar en un teléfono con depuración USB: `adb install -r app\build\outputs\apk\debug\app-debug.apk`
 - Ver logs del servicio: `adb logcat -s TransferenciaListener Telegram`
 
@@ -57,6 +58,7 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 settings.gradle.kts / build.gradle.kts / gradle.properties   Configuración Gradle
 gradle/wrapper/ + gradlew(.bat)                             Wrapper de Gradle 8.2
 compilar.bat                                                Script de compilación (Windows)
+instalar_por_usb.bat                                        Instala un APK por USB con ADB (alternativa a Play Protect)
 app/build.gradle.kts                                        Configuración del módulo :app
 app/src/main/AndroidManifest.xml                            Activity launcher + servicio listener
 app/src/main/java/com/example/pichinchatransferencias/
