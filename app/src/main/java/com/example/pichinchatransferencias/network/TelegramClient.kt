@@ -59,10 +59,10 @@ object TelegramClient {
 
     fun formatearTransferencia(datos: TransferenciaData): String = buildString {
         appendLine("💸 NUEVA TRANSFERENCIA")
-        appendLine("Monto: ${datos.monto.ifBlank { "No indicado" }}")
-        appendLine("Cliente: ${datos.nombreTransferente.ifBlank { "No indicado" }}")
-        appendLine("Referencia: ${datos.codigoReferencia.ifBlank { "No indicada" }}")
-        append("Fecha: ${datos.fechaHora.ifBlank { "No indicada" }}")
+        appendLine("💰 Monto: ${datos.monto.ifBlank { "No indicado" }}")
+        appendLine("👤 Cliente: ${datos.nombreTransferente.ifBlank { "No indicado" }}")
+        appendLine("🔖 Referencia: ${datos.codigoReferencia.ifBlank { "No indicada" }}")
+        append("🕒 Fecha: ${datos.fechaHora.ifBlank { "No indicada" }}")
     }
 
     private fun extraerDescripcion(respuesta: String): String {

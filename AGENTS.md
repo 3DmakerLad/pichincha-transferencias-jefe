@@ -17,8 +17,10 @@ La pantalla principal permite configurar token del bot, chat ID y paquete del ba
 
 ## 2. Estado actual
 
-- El proyecto **compila** (`assembleDebug` y `assembleRelease`) y las **pruebas unitarias pasan** (`testDebugUnitTest`, 8/8).
-- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 6`, `versionName = "1.0.5"`.
+- El proyecto **compila** (`assembleDebug` y `assembleRelease`) y las **pruebas unitarias pasan** (`testDebugUnitTest`, 22/22: 20 del parser + 2 de formato de Telegram).
+- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 7`, `versionName = "1.0.6"`.
+- **Reintentos y pendientes (v1.0.6)**: `TransferenciaData.enviada` (por defecto `false`; los registros viejos del JSON sin el campo se leen como `true` para no reenviar historial antiguo). `TransferenciaStore.pendientes()` y `marcarEnviada()`. `network/EnvioPendientes.enviar()` (sincronizado, envía de la más antigua a la más reciente y se detiene al primer fallo) lo usan el servicio (al llegar una notificación) y `MainActivity` (auto en `onResume`/al guardar si el reenvío está activo, y botón `btnReintentar`). En el historial, `item_historial.tvEstadoEnvio` muestra "⏳ Pendiente de envío" y `btnReintentar` aparece con el conteo.
+- **Parser (v1.0.6)**: además de lo anterior, `PALABRAS_EXCLUIDAS` descarta operaciones fallidas/rechazadas/canceladas/revertidas; nuevos montos (`USD`, sufijo `USD`, "por 85,50" sin símbolo, prioridad `MONTO/IMPORTE/VALOR` → `por $` → `USD` → `$` → sufijo USD → sin símbolo); nombres con "de parte de", "enviado por", "a la cuenta de", "transferencia [recibida] de NOMBRE" (lookahead de mayúscula con `(?-i:...)`); referencias con "Número de operación/transacción/comprobante", "Comprobante/Operación #"; fechas con mes en letras y horas `14h30`/con segundos. Pruebas en `ParserBancoPichinchaTest` (20) y `TelegramClientTest` (2).
 - **Reenvío automático (Iniciar / Detener registro)**: `ConfigStore.reenvioActivo` (clave `reenvio_activo`; si nunca se ha tocado, por defecto es `telegramConfigurado`). `TransferenciaListenerService.onNotificationPosted` sale sin procesar si está en `false` (no guarda historial ni envía). En la UI es la tarjeta `Reenvío automático` (`tvEstadoReenvio`, `btnServicio`, `btnBateria`); `MainActivity.alternarReenvio()` exige permiso de notificaciones y Telegram configurado para iniciar. `btnBateria` abre `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`. El token y chat ID ya se podían editar en cualquier momento (se leen de `ConfigStore` en cada notificación); la UI lo indica en `subtitulo_telegram`.
 - **Interfaz (v1.0.4)**: rediseño Material 3 en azul/amarillo (colores Pichincha) con encabezado degradado (`drawable/bg_header.xml`), tarjetas redondeadas (`EstiloTarjeta` en `themes.xml`) para permiso, Telegram e historial, campos `EstiloCampo`, iconos vectoriales `ic_bell`, `ic_send`, `ic_history` sobre círculo amarillo (`bg_icono.xml`) y cada transferencia en `layout/item_historial.xml` (`ItemHistorialBinding` en `MainActivity.mostrarHistorial`). El ícono de la app es amarillo con el check azul. Tema claro (`Theme.Material3.Light.NoActionBar`).
 - **Permisos**: la app solo pide acceso a notificaciones (permiso especial, vía ajustes del sistema; `MainActivity` muestra un diálogo al abrir si no está concedido). El manifiesto solo declara `INTERNET` (permiso normal, no pregunta al usuario) para Telegram. NO agregar permisos de riesgo (ubicación, contactos, almacenamiento, etc.).
@@ -27,7 +29,7 @@ La pantalla principal permite configurar token del bot, chat ID y paquete del ba
 - **Firma de release**: `app/build.gradle.kts` lee `keystore.properties` (raíz del proyecto) si existe y firma con esa clave; si no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando igual.
   - En la PC original: keystore en `C:\Users\USUARIO\AndroidKeys\pichincha-release.jks`, alias `pichincha`; las contraseñas están en `keystore.properties` de la raíz del proyecto (`C:\Users\USUARIO\AndroidProjects\pichincha-transferencias-jefe\keystore.properties`; la copia antigua estaba en `D:\pichincha-transferencias-jefe`, unidad que ya no está conectada). NO se suben al repo. Hay que respaldar ambos archivos: sin ellos no se pueden publicar actualizaciones que instalen sobre la versión anterior.
   - En otra PC: pedir el keystore o generar uno nuevo (`keytool -genkeypair ...`) y crear `keystore.properties` con `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Ojo: un APK firmado con otra clave NO se instala encima del existente (hay que desinstalar antes).
-- GitHub Releases publicadas: `v1.0.5` (botón Iniciar/Detener registro, acceso a ajustes de batería y texto que aclara que bot/grupo se pueden cambiar), `v1.0.4` (interfaz rediseñada), `v1.0.3` (ayuda de "Ajuste restringido"), `v1.0.2`, `v1.0.1` y `v1.0.0` (debug antigua, obsoleta).
+- GitHub Releases publicadas: `v1.0.6` (reintento de envíos pendientes + parser mejorado + más pruebas), `v1.0.5` (Iniciar/Detener registro y ajustes de batería), `v1.0.4` (interfaz rediseñada), `v1.0.3` (ayuda de "Ajuste restringido"), `v1.0.2`, `v1.0.1` y `v1.0.0` (debug antigua, obsoleta).
 - Sin CI todavía.
 
 ## 3. Cómo compilar y probar
@@ -72,6 +74,7 @@ app/src/main/java/com/example/pichinchatransferencias/
   data/ConfigStore.kt                SharedPreferences de configuración (token, chat ID, paquete banco)
   data/TransferenciaStore.kt         Historial JSON + deduplicación por clave
   network/TelegramClient.kt          POST a https://api.telegram.org/bot<token>/sendMessage + formateo del mensaje
+  network/EnvioPendientes.kt         Envío/reintento sincronizado de las transferencias pendientes
 app/src/main/res/
   layout/activity_main.xml           UI: encabezado + tarjetas (permiso, Telegram, historial)
   layout/item_historial.xml          Ítem de transferencia en el historial (monto, fecha, cliente, ref.)
@@ -87,8 +90,8 @@ app/src/test/java/.../ParserBancoPichinchaTest.kt   Pruebas JUnit 4 del parser
 2. Se descarta si `!ConfigStore.reenvioActivo` (registro detenido) o si `sbn.packageName != ConfigStore.paqueteBanco`.
 3. Se toma el texto: `EXTRA_BIG_TEXT` → `EXTRA_TEXT` → `EXTRA_TITLE`.
 4. `ParserBancoPichincha.parsearSms(texto)` devuelve `TransferenciaData?` (null si es OTP/clave o no es transferencia).
-5. `TransferenciaStore.agregarSiNueva()` deduplica (misma clave = no se reenvía) y guarda (máx. 50).
-6. Si hay token y chat ID, se envía a Telegram en un `ExecutorService` de un solo hilo con `TelegramClient.enviarMensaje()`.
+5. `TransferenciaStore.agregarSiNueva()` deduplica (misma clave = no se duplica) y guarda como pendiente (`enviada = false`, máx. 50).
+6. Si hay token y chat ID, `EnvioPendientes.enviar()` envía a Telegram la nueva y las pendientes en un `ExecutorService` de un solo hilo; cada éxito se marca con `marcarEnviada()`. Si falla, queda pendiente para el próximo reintento.
 7. `MainActivity` en `onResume` actualiza estado del permiso de listener e historial.
 
 ## 6. Decisiones de diseño

@@ -9,6 +9,7 @@
     <string name="seccion_permiso">Acceso a notificaciones</string>
     <string name="seccion_reenvio">Reenvío automático</string>
     <string name="reenvio_activo">● Activo: las transferencias se reenvían a Telegram</string>
+    <string name="reenvio_activo_sin_permiso">● Activo, pero falta el permiso de notificaciones</string>
     <string name="reenvio_detenido">● Detenido: no se reenviará ninguna transferencia</string>
     <string name="btn_iniciar_registro">Iniciar registro</string>
     <string name="btn_detener_registro">Detener registro</string>
@@ -39,6 +40,12 @@
     <string name="titulo_historial">Últimas transferencias</string>
     <string name="sin_historial">Aún no se ha detectado ninguna transferencia.\nCuando llegue una notificación del banco aparecerá aquí.</string>
     <string name="referencia">Ref. %1$s</string>
+    <string name="pendiente_envio">⏳ Pendiente de envío</string>
+    <string name="btn_reintentar">Reintentar envío</string>
+    <string name="btn_reintentar_n">Reintentar envío (%1$d pendientes)</string>
+    <string name="reenvio_pendientes_ok">Se enviaron %1$d transferencias pendientes</string>
+    <string name="reenvio_pendientes_error">No se pudo enviar. Revisa la conexión y la configuración de Telegram.</string>
+    <string name="reenvio_sin_pendientes">No hay transferencias pendientes</string>
     <string name="nota_privacidad">Solo se procesan notificaciones de la app del banco configurada.\nProyecto no oficial, sin relación con Banco Pichincha.</string>
 
     <string name="error_token">Ingresa el token del bot</string>

@@ -7,7 +7,7 @@ import android.util.Log
 import com.example.pichinchatransferencias.data.ConfigStore
 import com.example.pichinchatransferencias.data.TransferenciaStore
 import com.example.pichinchatransferencias.model.ParserBancoPichincha
-import com.example.pichinchatransferencias.network.TelegramClient
+import com.example.pichinchatransferencias.network.EnvioPendientes
 import java.util.concurrent.Executors
 
 /**
@@ -36,24 +36,21 @@ class TransferenciaListenerService : NotificationListenerService() {
 
             val datos = ParserBancoPichincha.parsearSms(cuerpo) ?: return
 
-            // Evita reenviar dos veces la misma notificación (el sistema puede emitir actualizaciones).
-            if (!TransferenciaStore(this).agregarSiNueva(datos)) return
+            // Evita duplicados (el sistema puede emitir actualizaciones de la misma notificación).
+            // La transferencia nueva se guarda como pendiente (enviada = false).
+            val store = TransferenciaStore(this)
+            store.agregarSiNueva(datos)
 
             if (!config.telegramConfigurado) {
-                Log.w(TAG, "Transferencia detectada, pero Telegram no está configurado")
+                Log.w(TAG, "Transferencia detectada, pero Telegram no está configurado; queda pendiente")
                 return
             }
 
             val token = config.tokenTelegram
             val chatId = config.chatIdTelegram
-            val mensaje = TelegramClient.formatearTransferencia(datos)
+            // Envía la nueva y reintenta las que hayan quedado pendientes (sin internet, etc.).
             executor.execute {
-                val resultado = TelegramClient.enviarMensaje(token, chatId, mensaje)
-                if (resultado.ok) {
-                    Log.i(TAG, "Transferencia reenviada a Telegram")
-                } else {
-                    Log.e(TAG, "No se pudo enviar a Telegram: ${resultado.detalle}")
-                }
+                EnvioPendientes.enviar(store, token, chatId)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error procesando la notificación", e)

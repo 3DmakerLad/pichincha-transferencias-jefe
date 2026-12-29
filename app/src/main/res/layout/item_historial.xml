@@ -47,4 +47,19 @@
         android:layout_marginTop="4dp"
         android:textColor="@color/texto_secundario"
         android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tvEstadoEnvio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_pendiente"
+        android:paddingStart="8dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="3dp"
+        android:text="@string/pendiente_envio"
+        android:textColor="@color/pendiente_texto"
+        android:textSize="11sp"
+        android:visibility="gone" />
 </LinearLayout>

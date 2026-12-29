@@ -8,7 +8,8 @@ import org.json.JSONObject
 /**
  * Historial local de transferencias detectadas (máximo 50).
  * Se guarda como JSON en SharedPreferences para no requerir base de datos.
- * También se usa para evitar reenviar dos veces la misma notificación.
+ * También se usa para evitar reenviar dos veces la misma notificación y para
+ * recordar qué transferencias quedaron pendientes de envío (enviada = false).
  */
 class TransferenciaStore(context: Context) {
 
@@ -28,7 +29,10 @@ class TransferenciaStore(context: Context) {
                     nombreTransferente = obj.optString("nombre"),
                     codigoReferencia = obj.optString("codigo"),
                     fechaHora = obj.optString("fechaHora"),
-                    textoCompleto = obj.optString("texto")
+                    textoCompleto = obj.optString("texto"),
+                    // Los registros antiguos (sin el campo "enviada") se dan por enviados
+                    // para no reenviar historial viejo al actualizar la app.
+                    enviada = obj.optBoolean("enviada", true)
                 )
             }
         } catch (e: Exception) {
@@ -49,6 +53,22 @@ class TransferenciaStore(context: Context) {
         return true
     }
 
+    /** Transferencias guardadas que aún no se han reenviado a Telegram (de la más reciente a la más antigua). */
+    @Synchronized
+    fun pendientes(): List<TransferenciaData> = listar().filter { !it.enviada }
+
+    /** Marca como enviada la transferencia indicada. Devuelve true si cambió su estado. */
+    @Synchronized
+    fun marcarEnviada(transferencia: TransferenciaData): Boolean {
+        val lista = listar().toMutableList()
+        val clave = clave(transferencia)
+        val idx = lista.indexOfFirst { clave(it) == clave }
+        if (idx < 0 || lista[idx].enviada) return false
+        lista[idx] = lista[idx].copy(enviada = true)
+        guardarLista(lista)
+        return true
+    }
+
     @Synchronized
     fun limpiar() {
         prefs.edit().remove(KEY_LISTA).apply()
@@ -63,6 +83,7 @@ class TransferenciaStore(context: Context) {
                 put("codigo", t.codigoReferencia)
                 put("fechaHora", t.fechaHora)
                 put("texto", t.textoCompleto)
+                put("enviada", t.enviada)
             })
         }
         prefs.edit().putString(KEY_LISTA, array.toString()).apply()

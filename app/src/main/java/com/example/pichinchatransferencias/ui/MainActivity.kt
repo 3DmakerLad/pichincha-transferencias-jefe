@@ -16,6 +16,7 @@ import com.example.pichinchatransferencias.data.ConfigStore
 import com.example.pichinchatransferencias.data.TransferenciaStore
 import com.example.pichinchatransferencias.databinding.ActivityMainBinding
 import com.example.pichinchatransferencias.databinding.ItemHistorialBinding
+import com.example.pichinchatransferencias.network.EnvioPendientes
 import com.example.pichinchatransferencias.network.TelegramClient
 import java.util.concurrent.Executors
 
@@ -43,6 +44,10 @@ class MainActivity : AppCompatActivity() {
         actualizarEstadoPermiso()
         actualizarEstadoReenvio()
         mostrarHistorial()
+        // Al volver a la app, reintenta en silencio las transferencias que quedaron pendientes.
+        if (config.reenvioActivo && config.telegramConfigurado && store.pendientes().isNotEmpty()) {
+            reintentarPendientes(false)
+        }
         // El único permiso que necesita la app es el acceso a notificaciones.
         if (!tieneAccesoNotificaciones() && !dialogoPermisoMostrado) {
             dialogoPermisoMostrado = true
@@ -66,12 +71,16 @@ class MainActivity : AppCompatActivity() {
             if (guardarConfiguracion()) {
                 actualizarEstadoReenvio()
                 mostrarToast(getString(R.string.config_guardada))
+                if (config.reenvioActivo && store.pendientes().isNotEmpty()) {
+                    reintentarPendientes(false)
+                }
             }
         }
         binding.btnProbar.setOnClickListener { probarEnvio() }
         binding.btnPermisos.setOnClickListener { mostrarDialogoPermiso() }
         binding.btnServicio.setOnClickListener { alternarReenvio() }
         binding.btnBateria.setOnClickListener { abrirAjustesBateria() }
+        binding.btnReintentar.setOnClickListener { reintentarPendientes(true) }
         binding.btnLimpiar.setOnClickListener {
             store.limpiar()
             mostrarHistorial()
@@ -157,15 +166,59 @@ class MainActivity : AppCompatActivity() {
 
     private fun actualizarEstadoReenvio() {
         val activo = config.reenvioActivo
-        binding.tvEstadoReenvio.text = getString(
-            if (activo) R.string.reenvio_activo else R.string.reenvio_detenido
-        )
+        val permiso = tieneAccesoNotificaciones()
+        val texto = when {
+            !activo -> R.string.reenvio_detenido
+            !permiso -> R.string.reenvio_activo_sin_permiso
+            else -> R.string.reenvio_activo
+        }
+        binding.tvEstadoReenvio.text = getString(texto)
         binding.tvEstadoReenvio.setTextColor(
-            ContextCompat.getColor(this, if (activo) R.color.estado_ok else R.color.estado_error)
+            ContextCompat.getColor(
+                this,
+                if (activo && permiso) R.color.estado_ok else R.color.estado_error
+            )
         )
         binding.btnServicio.text = getString(
             if (activo) R.string.btn_detener_registro else R.string.btn_iniciar_registro
         )
+    }
+
+    /**
+     * Reintenta enviar a Telegram las transferencias pendientes.
+     * [mostrarResultado] = true cuando lo pide el usuario con el botón (muestra aviso siempre).
+     */
+    private fun reintentarPendientes(mostrarResultado: Boolean) {
+        if (!config.telegramConfigurado) {
+            if (mostrarResultado) mostrarToast(getString(R.string.reenvio_falta_config))
+            return
+        }
+        if (store.pendientes().isEmpty()) {
+            if (mostrarResultado) mostrarToast(getString(R.string.reenvio_sin_pendientes))
+            return
+        }
+        val token = config.tokenTelegram
+        val chatId = config.chatIdTelegram
+        binding.btnReintentar.isEnabled = false
+        executor.execute {
+            val enviadas = EnvioPendientes.enviar(store, token, chatId)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                binding.btnReintentar.isEnabled = true
+                mostrarHistorial()
+                if (enviadas > 0) {
+                    mostrarToast(getString(R.string.reenvio_pendientes_ok, enviadas))
+                } else if (mostrarResultado) {
+                    val quedan = store.pendientes().isNotEmpty()
+                    mostrarToast(
+                        getString(
+                            if (quedan) R.string.reenvio_pendientes_error
+                            else R.string.reenvio_sin_pendientes
+                        )
+                    )
+                }
+            }
+        }
     }
 
     private fun abrirAjustesBateria() {
@@ -231,6 +284,12 @@ class MainActivity : AppCompatActivity() {
     private fun mostrarHistorial() {
         val lista = store.listar()
         binding.historialContainer.removeAllViews()
+        val pendientes = lista.count { !it.enviada }
+        binding.btnReintentar.isEnabled = true
+        binding.btnReintentar.visibility = if (pendientes > 0) View.VISIBLE else View.GONE
+        if (pendientes > 0) {
+            binding.btnReintentar.text = getString(R.string.btn_reintentar_n, pendientes)
+        }
         if (lista.isEmpty()) {
             val pad = (resources.displayMetrics.density * 18).toInt()
             val vacio = TextView(this).apply {
@@ -255,6 +314,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 item.tvReferencia.visibility = View.GONE
             }
+            item.tvEstadoEnvio.visibility = if (t.enviada) View.GONE else View.VISIBLE
             binding.historialContainer.addView(item.root)
         }
     }
