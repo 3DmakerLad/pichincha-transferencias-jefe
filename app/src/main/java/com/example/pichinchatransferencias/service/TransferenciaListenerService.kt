@@ -24,6 +24,8 @@ class TransferenciaListenerService : NotificationListenerService() {
         if (sbn == null) return
         try {
             val config = ConfigStore(this)
+            // Botón "Detener registro": mientras esté detenido no se procesa ni se guarda nada.
+            if (!config.reenvioActivo) return
             if (sbn.packageName != config.paqueteBanco.trim()) return
 
             val extras = sbn.notification.extras ?: return

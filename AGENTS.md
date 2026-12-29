@@ -18,7 +18,8 @@ La pantalla principal permite configurar token del bot, chat ID y paquete del ba
 ## 2. Estado actual
 
 - El proyecto **compila** (`assembleDebug` y `assembleRelease`) y las **pruebas unitarias pasan** (`testDebugUnitTest`, 8/8).
-- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 5`, `versionName = "1.0.4"`.
+- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 6`, `versionName = "1.0.5"`.
+- **Reenvío automático (Iniciar / Detener registro)**: `ConfigStore.reenvioActivo` (clave `reenvio_activo`; si nunca se ha tocado, por defecto es `telegramConfigurado`). `TransferenciaListenerService.onNotificationPosted` sale sin procesar si está en `false` (no guarda historial ni envía). En la UI es la tarjeta `Reenvío automático` (`tvEstadoReenvio`, `btnServicio`, `btnBateria`); `MainActivity.alternarReenvio()` exige permiso de notificaciones y Telegram configurado para iniciar. `btnBateria` abre `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`. El token y chat ID ya se podían editar en cualquier momento (se leen de `ConfigStore` en cada notificación); la UI lo indica en `subtitulo_telegram`.
 - **Interfaz (v1.0.4)**: rediseño Material 3 en azul/amarillo (colores Pichincha) con encabezado degradado (`drawable/bg_header.xml`), tarjetas redondeadas (`EstiloTarjeta` en `themes.xml`) para permiso, Telegram e historial, campos `EstiloCampo`, iconos vectoriales `ic_bell`, `ic_send`, `ic_history` sobre círculo amarillo (`bg_icono.xml`) y cada transferencia en `layout/item_historial.xml` (`ItemHistorialBinding` en `MainActivity.mostrarHistorial`). El ícono de la app es amarillo con el check azul. Tema claro (`Theme.Material3.Light.NoActionBar`).
 - **Permisos**: la app solo pide acceso a notificaciones (permiso especial, vía ajustes del sistema; `MainActivity` muestra un diálogo al abrir si no está concedido). El manifiesto solo declara `INTERNET` (permiso normal, no pregunta al usuario) para Telegram. NO agregar permisos de riesgo (ubicación, contactos, almacenamiento, etc.).
 - **Ajuste restringido (Android 13+)**: las apps instaladas fuera de Play Store tienen bloqueado el interruptor de acceso a notificaciones. Se desbloquea en Ajustes → Apps → Pichincha Transferencias → ⋮ → "Permitir ajustes restringidos" (el menú ⋮ a veces aparece solo después de intentar activar el interruptor una vez). Por ADB: `adb shell appops set com.example.pichinchatransferencias ACCESS_RESTRICTED_SETTINGS allow` y `adb shell cmd notification allow_listener com.example.pichinchatransferencias/.service.TransferenciaListenerService`. El diálogo de permiso de `MainActivity` tiene un botón "Información de la app" (`Settings.ACTION_APPLICATION_DETAILS_SETTINGS`) para llegar rápido a ese menú. Está documentado en el README.
@@ -26,7 +27,7 @@ La pantalla principal permite configurar token del bot, chat ID y paquete del ba
 - **Firma de release**: `app/build.gradle.kts` lee `keystore.properties` (raíz del proyecto) si existe y firma con esa clave; si no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando igual.
   - En la PC original: keystore en `C:\Users\USUARIO\AndroidKeys\pichincha-release.jks`, alias `pichincha`; las contraseñas están en `keystore.properties` de la raíz del proyecto (`C:\Users\USUARIO\AndroidProjects\pichincha-transferencias-jefe\keystore.properties`; la copia antigua estaba en `D:\pichincha-transferencias-jefe`, unidad que ya no está conectada). NO se suben al repo. Hay que respaldar ambos archivos: sin ellos no se pueden publicar actualizaciones que instalen sobre la versión anterior.
   - En otra PC: pedir el keystore o generar uno nuevo (`keytool -genkeypair ...`) y crear `keystore.properties` con `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Ojo: un APK firmado con otra clave NO se instala encima del existente (hay que desinstalar antes).
-- GitHub Releases publicadas: `v1.0.4` (APK release firmado con la interfaz rediseñada), `v1.0.3` (ayuda de "Ajuste restringido" y botón "Información de la app"), `v1.0.2`, `v1.0.1` y `v1.0.0` (debug antigua, obsoleta).
+- GitHub Releases publicadas: `v1.0.5` (botón Iniciar/Detener registro, acceso a ajustes de batería y texto que aclara que bot/grupo se pueden cambiar), `v1.0.4` (interfaz rediseñada), `v1.0.3` (ayuda de "Ajuste restringido"), `v1.0.2`, `v1.0.1` y `v1.0.0` (debug antigua, obsoleta).
 - Sin CI todavía.
 
 ## 3. Cómo compilar y probar
@@ -75,7 +76,7 @@ app/src/main/res/
   layout/activity_main.xml           UI: encabezado + tarjetas (permiso, Telegram, historial)
   layout/item_historial.xml          Ítem de transferencia en el historial (monto, fecha, cliente, ref.)
   values/strings.xml, colors.xml, themes.xml (paleta Pichincha, EstiloTarjeta, EstiloCampo)
-  drawable/bg_header.xml, bg_icono.xml, bg_item_historial.xml, ic_bell.xml, ic_send.xml, ic_history.xml
+  drawable/bg_header.xml, bg_icono.xml, bg_item_historial.xml, ic_bell.xml, ic_send.xml, ic_history.xml, ic_power.xml
   drawable/ic_launcher_foreground.xml + mipmap-anydpi-v26/ic_launcher*.xml (ícono adaptativo amarillo/azul)
 app/src/test/java/.../ParserBancoPichinchaTest.kt   Pruebas JUnit 4 del parser
 ```
@@ -83,7 +84,7 @@ app/src/test/java/.../ParserBancoPichinchaTest.kt   Pruebas JUnit 4 del parser
 ## 5. Flujo de datos
 
 1. Llega una notificación → `TransferenciaListenerService.onNotificationPosted(sbn)`.
-2. Se descarta si `sbn.packageName != ConfigStore.paqueteBanco`.
+2. Se descarta si `!ConfigStore.reenvioActivo` (registro detenido) o si `sbn.packageName != ConfigStore.paqueteBanco`.
 3. Se toma el texto: `EXTRA_BIG_TEXT` → `EXTRA_TEXT` → `EXTRA_TITLE`.
 4. `ParserBancoPichincha.parsearSms(texto)` devuelve `TransferenciaData?` (null si es OTP/clave o no es transferencia).
 5. `TransferenciaStore.agregarSiNueva()` deduplica (misma clave = no se reenvía) y guarda (máx. 50).

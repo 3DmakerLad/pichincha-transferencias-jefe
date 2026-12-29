@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         actualizarEstadoPermiso()
+        actualizarEstadoReenvio()
         mostrarHistorial()
         // El único permiso que necesita la app es el acceso a notificaciones.
         if (!tieneAccesoNotificaciones() && !dialogoPermisoMostrado) {
@@ -63,11 +64,14 @@ class MainActivity : AppCompatActivity() {
     private fun configurarBotones() {
         binding.btnGuardar.setOnClickListener {
             if (guardarConfiguracion()) {
+                actualizarEstadoReenvio()
                 mostrarToast(getString(R.string.config_guardada))
             }
         }
         binding.btnProbar.setOnClickListener { probarEnvio() }
         binding.btnPermisos.setOnClickListener { mostrarDialogoPermiso() }
+        binding.btnServicio.setOnClickListener { alternarReenvio() }
+        binding.btnBateria.setOnClickListener { abrirAjustesBateria() }
         binding.btnLimpiar.setOnClickListener {
             store.limpiar()
             mostrarHistorial()
@@ -128,6 +132,47 @@ class MainActivity : AppCompatActivity() {
                 }
                 mostrarToast(texto)
             }
+        }
+    }
+
+    private fun alternarReenvio() {
+        if (config.reenvioActivo) {
+            config.reenvioActivo = false
+            actualizarEstadoReenvio()
+            mostrarToast(getString(R.string.reenvio_detenido_aviso))
+            return
+        }
+        if (!tieneAccesoNotificaciones()) {
+            mostrarDialogoPermiso()
+            return
+        }
+        if (!config.telegramConfigurado) {
+            mostrarToast(getString(R.string.reenvio_falta_config))
+            return
+        }
+        config.reenvioActivo = true
+        actualizarEstadoReenvio()
+        mostrarToast(getString(R.string.reenvio_iniciado))
+    }
+
+    private fun actualizarEstadoReenvio() {
+        val activo = config.reenvioActivo
+        binding.tvEstadoReenvio.text = getString(
+            if (activo) R.string.reenvio_activo else R.string.reenvio_detenido
+        )
+        binding.tvEstadoReenvio.setTextColor(
+            ContextCompat.getColor(this, if (activo) R.color.estado_ok else R.color.estado_error)
+        )
+        binding.btnServicio.text = getString(
+            if (activo) R.string.btn_detener_registro else R.string.btn_iniciar_registro
+        )
+    }
+
+    private fun abrirAjustesBateria() {
+        try {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (e: Exception) {
+            abrirInfoApp()
         }
     }
 

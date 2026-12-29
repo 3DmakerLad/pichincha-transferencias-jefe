@@ -7,8 +7,18 @@
     <string name="descripcion_app">Reenvía automáticamente las notificaciones de transferencias del Banco Pichincha a un grupo de Telegram.</string>
 
     <string name="seccion_permiso">Acceso a notificaciones</string>
+    <string name="seccion_reenvio">Reenvío automático</string>
+    <string name="reenvio_activo">● Activo: las transferencias se reenvían a Telegram</string>
+    <string name="reenvio_detenido">● Detenido: no se reenviará ninguna transferencia</string>
+    <string name="btn_iniciar_registro">Iniciar registro</string>
+    <string name="btn_detener_registro">Detener registro</string>
+    <string name="reenvio_iniciado">Registro iniciado</string>
+    <string name="reenvio_detenido_aviso">Registro detenido</string>
+    <string name="reenvio_falta_config">Configura primero el token del bot y el chat ID</string>
+    <string name="nota_bateria">Si Android pausa la app en segundo plano, desactiva la optimización de batería para Pichincha Transferencias.</string>
+    <string name="btn_bateria">Abrir ajustes de batería</string>
     <string name="seccion_telegram">Conexión con Telegram</string>
-    <string name="subtitulo_telegram">Bot y grupo donde se reenviarán las transferencias</string>
+    <string name="subtitulo_telegram">Bot y grupo de destino. Puedes cambiarlos cuando quieras y pulsar Guardar.</string>
 
     <string name="hint_token">Token del bot (BotFather)</string>
     <string name="ayuda_token">Ej.: 123456789:AAH…</string>

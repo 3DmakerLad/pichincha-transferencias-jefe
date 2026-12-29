@@ -26,6 +26,14 @@ class ConfigStore(context: Context) {
     val telegramConfigurado: Boolean
         get() = tokenTelegram.isNotBlank() && chatIdTelegram.isNotBlank()
 
+    /**
+     * Indica si el reenvío automático está iniciado.
+     * Si nunca se ha tocado, queda activo en cuanto Telegram está configurado.
+     */
+    var reenvioActivo: Boolean
+        get() = prefs.getBoolean(KEY_ACTIVO, telegramConfigurado)
+        set(value) = prefs.edit().putBoolean(KEY_ACTIVO, value).apply()
+
     fun guardar(token: String, chatId: String, paquete: String) {
         prefs.edit()
             .putString(KEY_TOKEN, token.trim())
@@ -40,5 +48,6 @@ class ConfigStore(context: Context) {
         private const val KEY_TOKEN = "token_telegram"
         private const val KEY_CHAT_ID = "chat_id_telegram"
         private const val KEY_PACKAGE = "paquete_banco"
+        private const val KEY_ACTIVO = "reenvio_activo"
     }
 }
