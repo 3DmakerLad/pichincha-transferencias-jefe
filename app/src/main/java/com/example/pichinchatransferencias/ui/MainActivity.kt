@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
+import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -13,6 +15,7 @@ import com.example.pichinchatransferencias.R
 import com.example.pichinchatransferencias.data.ConfigStore
 import com.example.pichinchatransferencias.data.TransferenciaStore
 import com.example.pichinchatransferencias.databinding.ActivityMainBinding
+import com.example.pichinchatransferencias.databinding.ItemHistorialBinding
 import com.example.pichinchatransferencias.network.TelegramClient
 import java.util.concurrent.Executors
 
@@ -184,28 +187,32 @@ class MainActivity : AppCompatActivity() {
         val lista = store.listar()
         binding.historialContainer.removeAllViews()
         if (lista.isEmpty()) {
-            binding.historialContainer.addView(etiqueta(getString(R.string.sin_historial)))
+            val pad = (resources.displayMetrics.density * 18).toInt()
+            val vacio = TextView(this).apply {
+                text = getString(R.string.sin_historial)
+                gravity = Gravity.CENTER
+                setTextColor(ContextCompat.getColor(context, R.color.texto_secundario))
+                textSize = 14f
+                setLineSpacing(0f, 1.15f)
+                setPadding(0, pad, 0, pad)
+            }
+            binding.historialContainer.addView(vacio)
             return
         }
         lista.take(MAX_HISTORIAL_VISIBLE).forEach { t ->
-            val texto = buildString {
-                append(t.monto.ifBlank { "Monto no indicado" })
-                append(" · ")
-                append(t.nombreTransferente.ifBlank { "Cliente no indicado" })
-                if (t.codigoReferencia.isNotBlank()) append(" · Ref: ${t.codigoReferencia}")
-                if (t.fechaHora.isNotBlank()) append(" · ${t.fechaHora}")
+            val item = ItemHistorialBinding.inflate(layoutInflater, binding.historialContainer, false)
+            item.tvMonto.text = t.monto.ifBlank { "Monto no indicado" }
+            item.tvFecha.text = t.fechaHora
+            item.tvCliente.text = t.nombreTransferente.ifBlank { "Cliente no indicado" }
+            if (t.codigoReferencia.isNotBlank()) {
+                item.tvReferencia.visibility = View.VISIBLE
+                item.tvReferencia.text = getString(R.string.referencia, t.codigoReferencia)
+            } else {
+                item.tvReferencia.visibility = View.GONE
             }
-            binding.historialContainer.addView(etiqueta(texto))
+            binding.historialContainer.addView(item.root)
         }
     }
-
-    private fun etiqueta(texto: String): TextView =
-        TextView(this).apply {
-            this.text = texto
-            setTextColor(ContextCompat.getColor(context, R.color.texto_secundario))
-            textSize = 14f
-            setPadding(0, 8, 0, 8)
-        }
 
     private fun mostrarToast(mensaje: String) {
         Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()

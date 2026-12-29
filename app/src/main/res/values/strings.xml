@@ -3,7 +3,12 @@
     <string name="service_label">Escucha de transferencias Pichincha</string>
 
     <string name="titulo_app">Pichincha Transferencias</string>
+    <string name="encabezado_subtitulo">Banco Pichincha → Telegram</string>
     <string name="descripcion_app">Reenvía automáticamente las notificaciones de transferencias del Banco Pichincha a un grupo de Telegram.</string>
+
+    <string name="seccion_permiso">Acceso a notificaciones</string>
+    <string name="seccion_telegram">Conexión con Telegram</string>
+    <string name="subtitulo_telegram">Bot y grupo donde se reenviarán las transferencias</string>
 
     <string name="hint_token">Token del bot (BotFather)</string>
     <string name="ayuda_token">Ej.: 123456789:AAH…</string>
@@ -12,18 +17,19 @@
     <string name="hint_paquete">Paquete de la app del banco</string>
     <string name="ayuda_paquete">Por defecto: com.pichincha.banca.movil</string>
 
-    <string name="btn_guardar">Guardar configuración</string>
+    <string name="btn_guardar">Guardar</string>
     <string name="btn_probar">Probar envío</string>
     <string name="probando">Probando…</string>
     <string name="btn_permisos">Permitir acceso a notificaciones</string>
-    <string name="btn_limpiar">Limpiar historial</string>
+    <string name="btn_limpiar">Limpiar</string>
 
-    <string name="seccion_permiso">Acceso a notificaciones</string>
     <string name="permiso_activo">✔ Acceso a notificaciones activado</string>
-    <string name="permiso_inactivo">✖ Acceso a notificaciones desactivado. Actívalo para que la app pueda detectar transferencias. Si aparece bloqueado («Ajuste restringido»), pulsa «Permitir acceso a notificaciones».</string>
+    <string name="permiso_inactivo">✖ Acceso desactivado. Actívalo para detectar transferencias.</string>
 
-    <string name="titulo_historial">Últimas transferencias detectadas</string>
-    <string name="sin_historial">Aún no se ha detectado ninguna transferencia.</string>
+    <string name="titulo_historial">Últimas transferencias</string>
+    <string name="sin_historial">Aún no se ha detectado ninguna transferencia.\nCuando llegue una notificación del banco aparecerá aquí.</string>
+    <string name="referencia">Ref. %1$s</string>
+    <string name="nota_privacidad">Solo se procesan notificaciones de la app del banco configurada.\nProyecto no oficial, sin relación con Banco Pichincha.</string>
 
     <string name="error_token">Ingresa el token del bot</string>
     <string name="error_chat_id">Ingresa el chat ID</string>

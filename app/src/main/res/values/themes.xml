@@ -1,5 +1,43 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.PichinchaTransferencias" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:statusBarColor" tools:targetApi="l">@color/ic_launcher_background</item>
+
+    <style name="Theme.PichinchaTransferencias" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/pichincha_azul</item>
+        <item name="colorOnPrimary">@color/blanco</item>
+        <item name="colorPrimaryContainer">#D6E3FF</item>
+        <item name="colorOnPrimaryContainer">@color/pichincha_azul_oscuro</item>
+
+        <item name="colorSecondary">@color/pichincha_amarillo</item>
+        <item name="colorOnSecondary">@color/pichincha_azul_oscuro</item>
+        <item name="colorSecondaryContainer">@color/pichincha_amarillo_suave</item>
+        <item name="colorOnSecondaryContainer">#3A2E00</item>
+
+        <item name="android:colorBackground">@color/fondo</item>
+        <item name="colorSurface">@color/superficie</item>
+        <item name="colorOnSurface">@color/texto_principal</item>
+        <item name="colorSurfaceVariant">#E8EDF5</item>
+        <item name="colorOnSurfaceVariant">@color/texto_secundario</item>
+        <item name="colorOutline">#C5CFDD</item>
+        <item name="colorError">@color/estado_error</item>
+
+        <item name="android:statusBarColor" tools:targetApi="l">@color/pichincha_azul_oscuro</item>
+        <item name="android:navigationBarColor" tools:targetApi="l">@color/fondo</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+    </style>
+
+    <!-- Tarjetas redondeadas con borde suave -->
+    <style name="EstiloTarjeta" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@color/superficie</item>
+        <item name="cardCornerRadius">22dp</item>
+        <item name="cardElevation">1dp</item>
+        <item name="strokeColor">@color/borde</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Campos de texto con esquinas redondeadas -->
+    <style name="EstiloCampo" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
     </style>
 </resources>

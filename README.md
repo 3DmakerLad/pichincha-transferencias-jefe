@@ -6,9 +6,9 @@ App Android (Kotlin) que escucha las notificaciones de transferencias recibidas 
 
 Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)**.
 
-Descarga directa (v1.0.3, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.3/PichinchaTransferencias-v1.0.3.apk
+Descarga directa (v1.0.4, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.4/PichinchaTransferencias-v1.0.4.apk
 
-> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.3** o superior.
+> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.4** o superior.
 
 ### Permisos
 
@@ -67,8 +67,8 @@ Si Play Protect bloquea la instalación del APK, puedes instalar la app por cabl
 **3. Descargar el APK e instalarlo** (PowerShell, en la carpeta que elijas):
 
 ```powershell
-# Descargar el APK v1.0.3
-Invoke-WebRequest -Uri "https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.3/PichinchaTransferencias-v1.0.3.apk" -OutFile "PichinchaTransferencias-v1.0.3.apk"
+# Descargar el APK v1.0.4
+Invoke-WebRequest -Uri "https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.4/PichinchaTransferencias-v1.0.4.apk" -OutFile "PichinchaTransferencias-v1.0.4.apk"
 
 # Ruta de adb (ajústala si lo tienes en otro lado)
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
@@ -77,14 +77,14 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb devices
 
 # Instalar (el -r actualiza si ya existe una versión con la misma firma)
-& $adb install -r "PichinchaTransferencias-v1.0.3.apk"
+& $adb install -r "PichinchaTransferencias-v1.0.4.apk"
 
 # Opcional: activar el acceso a notificaciones sin tocar el teléfono
 & $adb shell appops set com.example.pichinchatransferencias ACCESS_RESTRICTED_SETTINGS allow
 & $adb shell cmd notification allow_listener com.example.pichinchatransferencias/.service.TransferenciaListenerService
 ```
 
-Al final de la instalación debe aparecer **`Success`**. También puedes hacer doble clic en **`instalar_por_usb.bat`** del repositorio pasando la ruta del APK como argumento: `instalar_por_usb.bat PichinchaTransferencias-v1.0.3.apk`.
+Al final de la instalación debe aparecer **`Success`**. También puedes hacer doble clic en **`instalar_por_usb.bat`** del repositorio pasando la ruta del APK como argumento: `instalar_por_usb.bat PichinchaTransferencias-v1.0.4.apk`.
 
 **Problemas frecuentes con ADB:**
 
@@ -103,6 +103,7 @@ Al final de la instalación debe aparecer **`Success`**. También puedes hacer d
 - Descarta notificaciones de seguridad (OTP, claves, códigos de verificación).
 - Reenvía cada transferencia nueva a Telegram usando la Bot API.
 - Guarda un historial local de las últimas 50 transferencias detectadas y evita reenvíos duplicados.
+- Interfaz Material 3 en azul y amarillo: encabezado, tarjetas para permiso, conexión con Telegram e historial, con el estado del permiso destacado en verde/rojo y cada transferencia en su propia tarjeta (monto, cliente, referencia y fecha).
 - Pantalla de configuración con validación, prueba de envío, estado del permiso de acceso a notificaciones e historial.
 
 ## Requisitos

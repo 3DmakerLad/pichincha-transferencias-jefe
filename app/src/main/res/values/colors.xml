@@ -1,6 +1,24 @@
 <resources>
-    <color name="ic_launcher_background">#1B5E20</color>
-    <color name="estado_ok">#4CAF50</color>
-    <color name="estado_error">#EF5350</color>
-    <color name="texto_secundario">#808080</color>
+    <color name="ic_launcher_background">#FFD100</color>
+
+    <!-- Colores de marca (azul y amarillo) -->
+    <color name="pichincha_azul">#002F6C</color>
+    <color name="pichincha_azul_oscuro">#001C44</color>
+    <color name="pichincha_azul_claro">#0D4EA0</color>
+    <color name="pichincha_amarillo">#FFD100</color>
+    <color name="pichincha_amarillo_suave">#FFF3C4</color>
+
+    <!-- Superficies y textos -->
+    <color name="fondo">#F2F5FA</color>
+    <color name="superficie">#FFFFFF</color>
+    <color name="texto_principal">#10233F</color>
+    <color name="texto_secundario">#5B6B82</color>
+    <color name="borde">#E1E7F0</color>
+    <color name="historial_fondo">#F7F9FC</color>
+    <color name="blanco">#FFFFFF</color>
+    <color name="blanco_azulado">#DCE6F7</color>
+
+    <!-- Estados -->
+    <color name="estado_ok">#15803D</color>
+    <color name="estado_error">#B91C1C</color>
 </resources>
