@@ -2,6 +2,10 @@
 
 App Android (Kotlin) que escucha las notificaciones de transferencias recibidas del Banco Pichincha y las reenvía automáticamente a un grupo o chat de Telegram mediante un bot.
 
+## Descargar el APK
+
+Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)** (`PichinchaTransferencias-v1.0.0-debug.apk`). Es un APK de depuración (debug), instalable en Android 8.0 o superior permitiendo la instalación de orígenes desconocidos.
+
 ## Características
 
 - Escucha las notificaciones solo de la app del banco configurada (por defecto `com.pichincha.banca.movil`).
