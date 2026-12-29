@@ -2,11 +2,23 @@
 
 App Android (Kotlin) que escucha las notificaciones de transferencias recibidas del Banco Pichincha y las reenvía automáticamente a un grupo o chat de Telegram mediante un bot.
 
-## Descargar el APK
+## Descargar e instalar el APK
 
-Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)** (`app-debug.apk`). Es un APK de depuración (debug), instalable en Android 8.0 o superior permitiendo la instalación de orígenes desconocidos.
+Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)**.
 
-Descarga directa: https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.0/app-debug.apk
+Descarga directa (v1.0.1, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.1/PichinchaTransferencias-v1.0.1.apk
+
+> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.1** o superior.
+
+### Si Android muestra una advertencia de "app peligrosa" o "app desconocida"
+
+Es normal en cualquier APK instalado fuera de Play Store; no significa que el archivo esté dañado. Para instalarlo:
+
+1. **Desinstala antes cualquier versión anterior** de la app (la v1.0.0 debug tiene otra firma y Android no deja actualizarla: da error "App no instalada"). Ajustes → Apps → Pichincha Transferencias → Desinstalar.
+2. **Permite instalar apps desconocidas** para la app con la que abres el APK (Chrome, Archivos, WhatsApp…): Ajustes → Aplicaciones → Acceso especial → Instalar apps desconocidas → elige la app → Permitir.
+3. Cuando aparezca el aviso de **Play Protect** ("App no segura" / "App bloqueada"), pulsa **Más detalles → Instalar de todos modos**. Si no aparece esa opción, abre Play Store → foto de perfil → Play Protect → ⚙ (ajustes) → desactiva temporalmente "Analizar apps en busca de amenazas", instala el APK y vuelve a activarlo.
+4. En **Xiaomi/HyperOS**, si lo bloquea la "verificación de apps", desactívala temporalmente en Ajustes → Privacidad/Protección.
+5. Al abrir la app por primera vez, pulsa **Permitir acceso a notificaciones** y activa el interruptor de **Pichincha Transferencias**. Ese permiso especial de Android no se puede pedir con un popup: se concede en la pantalla de ajustes que abre la app.
 
 ## Características
 

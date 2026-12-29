@@ -25,6 +25,7 @@
 *.jks
 *.keystore
 keystore.properties
+keystore/
 secrets.properties
 
 # Logs

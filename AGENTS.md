@@ -17,10 +17,14 @@ La pantalla principal permite configurar token del bot, chat ID y paquete del ba
 
 ## 2. Estado actual
 
-- El proyecto **compila** (`assembleDebug`) y las **pruebas unitarias pasan** (`testDebugUnitTest`).
-- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17.
-- No hay `local.properties` en el repo (está en `.gitignore`): cada PC debe crearlo o definir `ANDROID_HOME`.
-- No hay firma de release ni CI. Solo se genera APK debug.
+- El proyecto **compila** (`assembleDebug` y `assembleRelease`) y las **pruebas unitarias pasan** (`testDebugUnitTest`, 8/8).
+- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 2`, `versionName = "1.0.1"`.
+- No hay `local.properties` ni `keystore.properties` en el repo (están en `.gitignore`): cada PC debe crearlos.
+- **Firma de release**: `app/build.gradle.kts` lee `keystore.properties` (raíz del proyecto) si existe y firma con esa clave; si no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando igual.
+  - En la PC original: keystore en `C:\Users\USUARIO\AndroidKeys\pichincha-release.jks`, alias `pichincha`; las contraseñas están en `D:\pichincha-transferencias-jefe\keystore.properties` (NO se sube al repo). Hay que respaldar ambos archivos: sin ellos no se pueden publicar actualizaciones que instalen sobre la versión anterior.
+  - En otra PC: pedir el keystore o generar uno nuevo (`keytool -genkeypair ...`) y crear `keystore.properties` con `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Ojo: un APK firmado con otra clave NO se instala encima del existente (hay que desinstalar antes).
+- GitHub Releases publicadas: `v1.0.1` (APK release firmado, `PichinchaTransferencias-v1.0.1.apk`) y `v1.0.0` (debug antigua, obsoleta).
+- Sin CI todavía.
 
 ## 3. Cómo compilar y probar
 
@@ -37,9 +41,11 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 # Set-Content local.properties "sdk.dir=C\:\\Users\\TU_USUARIO\\AppData\\Local\\Android\\Sdk"
 
 .\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
+.\gradlew.bat assembleRelease --no-daemon   # APK firmado si existe keystore.properties
 ```
 
-- APK de salida: `app\build\outputs\apk\debug\app-debug.apk`
+- APK debug: `app\build\outputs\apk\debug\app-debug.apk`
+- APK release: `app\build\outputs\apk\release\app-release.apk` (firmado con esquema v2; verificar con `apksigner verify --verbose --print-certs`)
 - También existe `compilar.bat` (ejecuta `gradlew.bat assembleDebug --no-daemon`).
 - Instalar en un teléfono con depuración USB: `adb install -r app\build\outputs\apk\debug\app-debug.apk`
 - Ver logs del servicio: `adb logcat -s TransferenciaListener Telegram`
