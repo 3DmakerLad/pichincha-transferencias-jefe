@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Necesario para enviar mensajes a la API de Telegram -->
+    <!-- Único permiso declarado: INTERNET (permiso normal, Android no lo pregunta al usuario).
+         Se usa solo para enviar los mensajes a la API de Telegram.
+         El acceso a notificaciones es un permiso especial del servicio NotificationListenerService
+         y se concede manualmente en Ajustes; no se piden otros permisos. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

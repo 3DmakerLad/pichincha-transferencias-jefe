@@ -18,12 +18,13 @@ La pantalla principal permite configurar token del bot, chat ID y paquete del ba
 ## 2. Estado actual
 
 - El proyecto **compila** (`assembleDebug` y `assembleRelease`) y las **pruebas unitarias pasan** (`testDebugUnitTest`, 8/8).
-- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 2`, `versionName = "1.0.1"`.
+- Versiones: AGP 8.2.2, Gradle 8.2 (wrapper incluido), Kotlin 1.9.22, compileSdk/targetSdk 34, minSdk 26, JDK 17. `versionCode = 3`, `versionName = "1.0.2"`.
+- **Permisos**: la app solo pide acceso a notificaciones (permiso especial, vía ajustes del sistema; `MainActivity` muestra un diálogo al abrir si no está concedido). El manifiesto solo declara `INTERNET` (permiso normal, no pregunta al usuario) para Telegram. NO agregar permisos de riesgo (ubicación, contactos, almacenamiento, etc.).
 - No hay `local.properties` ni `keystore.properties` en el repo (están en `.gitignore`): cada PC debe crearlos.
 - **Firma de release**: `app/build.gradle.kts` lee `keystore.properties` (raíz del proyecto) si existe y firma con esa clave; si no existe, `assembleRelease` genera un APK sin firmar y `assembleDebug` sigue funcionando igual.
   - En la PC original: keystore en `C:\Users\USUARIO\AndroidKeys\pichincha-release.jks`, alias `pichincha`; las contraseñas están en `D:\pichincha-transferencias-jefe\keystore.properties` (NO se sube al repo). Hay que respaldar ambos archivos: sin ellos no se pueden publicar actualizaciones que instalen sobre la versión anterior.
   - En otra PC: pedir el keystore o generar uno nuevo (`keytool -genkeypair ...`) y crear `keystore.properties` con `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Ojo: un APK firmado con otra clave NO se instala encima del existente (hay que desinstalar antes).
-- GitHub Releases publicadas: `v1.0.1` (APK release firmado, `PichinchaTransferencias-v1.0.1.apk`) y `v1.0.0` (debug antigua, obsoleta).
+- GitHub Releases publicadas: `v1.0.2` (APK release firmado con diálogo de permiso de notificaciones), `v1.0.1` (release firmado anterior) y `v1.0.0` (debug antigua, obsoleta).
 - Sin CI todavía.
 
 ## 3. Cómo compilar y probar

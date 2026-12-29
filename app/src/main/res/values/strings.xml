@@ -29,6 +29,11 @@
     <string name="error_chat_id">Ingresa el chat ID</string>
     <string name="error_paquete">Ingresa el paquete de la app del banco</string>
 
+    <string name="dialogo_permiso_titulo">Permiso de notificaciones</string>
+    <string name="dialogo_permiso_mensaje">Para detectar las transferencias, la app solo necesita acceso a las notificaciones. ¿Abrir los ajustes para activarlo?</string>
+    <string name="dialogo_permiso_abrir">Abrir ajustes</string>
+    <string name="dialogo_permiso_ahora_no">Ahora no</string>
+
     <string name="config_guardada">Configuración guardada</string>
     <string name="historial_borrado">Historial borrado</string>
     <string name="mensaje_prueba">✅ Prueba de Pichincha Transferencias: la conexión con Telegram funciona.</string>

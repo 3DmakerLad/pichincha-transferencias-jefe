@@ -6,9 +6,13 @@ App Android (Kotlin) que escucha las notificaciones de transferencias recibidas 
 
 Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)**.
 
-Descarga directa (v1.0.1, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.1/PichinchaTransferencias-v1.0.1.apk
+Descarga directa (v1.0.2, APK de release firmado): https://github.com/darlock777/pichincha-transferencias-jefe/releases/download/v1.0.2/PichinchaTransferencias-v1.0.2.apk
 
-> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.1** o superior.
+> La v1.0.0 era un APK de depuración (debug). Usa la **v1.0.2** o superior.
+
+### Permisos
+
+La app pide **únicamente el acceso a notificaciones** (permiso especial que se activa en Ajustes; la app abre ese ajuste y muestra el estado). No solicita ubicación, contactos, cámara, almacenamiento ni ningún otro permiso de riesgo. El manifiesto solo declara `INTERNET` (permiso normal que Android no pregunta al usuario), necesario para enviar los mensajes a Telegram.
 
 ### Si Android muestra una advertencia de "app peligrosa" o "app desconocida"
 

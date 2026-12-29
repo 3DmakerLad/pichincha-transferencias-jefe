@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.pichinchatransferencias.R
@@ -20,6 +21,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var config: ConfigStore
     private lateinit var store: TransferenciaStore
     private val executor = Executors.newSingleThreadExecutor()
+    private var dialogoPermisoMostrado = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +38,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         actualizarEstadoPermiso()
         mostrarHistorial()
+        // El único permiso que necesita la app es el acceso a notificaciones.
+        if (!tieneAccesoNotificaciones() && !dialogoPermisoMostrado) {
+            dialogoPermisoMostrado = true
+            mostrarDialogoPermiso()
+        }
     }
 
     override fun onDestroy() {
@@ -118,6 +125,15 @@ class MainActivity : AppCompatActivity() {
                 mostrarToast(texto)
             }
         }
+    }
+
+    private fun mostrarDialogoPermiso() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialogo_permiso_titulo)
+            .setMessage(R.string.dialogo_permiso_mensaje)
+            .setPositiveButton(R.string.dialogo_permiso_abrir) { _, _ -> abrirAjustesNotificaciones() }
+            .setNegativeButton(R.string.dialogo_permiso_ahora_no, null)
+            .show()
     }
 
     private fun abrirAjustesNotificaciones() {
