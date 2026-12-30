@@ -2,6 +2,16 @@
 
 App Android (Kotlin) que escucha las notificaciones de transferencias recibidas del Banco Pichincha y las reenvía automáticamente a un grupo o chat de Telegram mediante un bot.
 
+![Pichincha Transferencias](docs/portada.png)
+
+## Capturas
+
+| Pantalla principal | Mensajes en Telegram |
+| --- | --- |
+| <img src="docs/capturas/app-principal.png" alt="Pantalla principal: permiso, reenvío automático, conexión con Telegram e historial" width="300"> | <img src="docs/capturas/telegram-grupo.png" alt="Transferencias reenviadas por el bot al grupo de Telegram" width="300"> |
+
+> Imágenes ilustrativas de la interfaz (v1.0.6) con datos de ejemplo; los campos de configuración muestran valores ficticios.
+
 ## Descargar e instalar el APK
 
 Descarga la última versión desde **[Releases](https://github.com/darlock777/pichincha-transferencias-jefe/releases/latest)**.
